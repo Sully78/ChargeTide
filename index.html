@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChargeTide</title>
+<meta name="claude:search" content="ChargeTide is a simple electric vehicle charging calculator. Pick a charger type (3-pin granny lead, home wallbox, public AC post or rapid charger), then work out what time the battery reaches a needed percentage, or how much charge there will be at a leaving time. Allows for the vehicle's own AC and rapid limits and the slowdown above 80% on rapid chargers.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181a);--box:light-dark(#f2f5f5,#202427);--ink:light-dark(#1a1817,#f2f2f2);--mute:light-dark(#5e5a57,#b5b5b5);--line:light-dark(#cfcac6,#45484b);--teal:light-dark(#0d7680,#3fb7c1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:30px;line-height:1.1;margin:4px 0}
+h2{font-size:22px;margin:0 0 2px}
+.note{color:var(--mute);font-size:15px;margin:0 0 14px}
+section{background:var(--box);border-radius:14px;padding:16px;margin-top:18px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;min-height:50px;font:18px system-ui,sans-serif;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button{width:100%;min-height:54px;margin-top:16px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:700 19px system-ui,sans-serif;cursor:pointer}
+#now{background:var(--ink);color:var(--bg)}
+.soc{border:3px solid var(--teal);border-radius:14px;padding:4px 16px 16px;margin-top:14px}
+.chg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.chg button{margin:0;min-height:60px;background:var(--bg);color:var(--teal);border:2px solid var(--teal);font-size:17px;line-height:1.2}
+.chg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.chg small{display:block;font-weight:400;font-size:14px}
+#speed{margin:10px 0 0;color:var(--mute)}
+.ans{font-size:24px;font-weight:800;line-height:1.25;margin:16px 0 4px;color:var(--teal)}
+.sub{margin:0;color:var(--mute)}
+summary{margin-top:26px;color:var(--mute);cursor:pointer;min-height:44px;line-height:44px}
+</style>
+</head>
+<body>
+<main>
+<h1>ChargeTide</h1>
+<p class="note">Set up for a Vivaro-e Life Long XL (75 kWh, 11 kW AC, 100 kW rapid).</p>
+
+<label>Charger</label>
+<div class="chg" role="group" aria-label="Charger type">
+  <button type="button" data-c="granny">Granny<small id="kGranny"></small></button>
+  <button type="button" data-c="home">Home wallbox<small id="kHome"></small></button>
+  <button type="button" data-c="ac">Public AC<small id="kAc"></small></button>
+  <button type="button" data-c="dc">Rapid<small id="kDc"></small></button>
+</div>
+<p id="speed"></p>
+
+<button id="now" type="button">Plugged in now</button>
+<div id="soc" class="soc" hidden>
+  <label for="socIn">Now add your current charge (%)</label>
+  <input id="socIn" type="number" inputmode="decimal">
+  <button id="socOk" type="button">Done</button>
+</div>
+
+<section>
+  <h2>When will I have enough?</h2>
+  <label for="haveA">I have (%)</label>
+  <input id="haveA" type="number" inputmode="decimal" value="30">
+  <label for="need">I need (%)</label>
+  <input id="need" type="number" inputmode="decimal" value="80">
+  <label for="plugA">Plugged in at</label>
+  <input id="plugA" type="time">
+  <button id="goA" type="button">Calculate</button>
+  <p class="ans" id="ansA"></p>
+  <p class="sub" id="subA"></p>
+</section>
+
+<section>
+  <h2>How much will I have when I leave?</h2>
+  <label for="haveB">I have (%)</label>
+  <input id="haveB" type="number" inputmode="decimal" value="30">
+  <label for="plugB">Plugged in at</label>
+  <input id="plugB" type="time">
+  <label for="dep">Leaving at</label>
+  <input id="dep" type="time" value="07:30">
+  <button id="goB" type="button">Calculate</button>
+  <p class="ans" id="ansB"></p>
+  <p class="sub" id="subB"></p>
+</section>
+
+<details>
+  <summary>Settings</summary>
+  <label for="kwh">Usable battery (kWh)</label>
+  <input id="kwh" type="number" inputmode="decimal" value="69">
+  <label for="vac">Vehicle's AC limit (kW)</label>
+  <input id="vac" type="number" inputmode="decimal" value="11">
+  <label for="vdc">Vehicle's rapid limit (kW)</label>
+  <input id="vdc" type="number" inputmode="decimal" value="100">
+  <label for="amps">Granny lead amps</label>
+  <input id="amps" type="number" inputmode="decimal" value="10">
+  <label for="hkw">Home wallbox (kW)</label>
+  <input id="hkw" type="number" inputmode="decimal" value="7.4">
+  <label for="akw">Public AC post (kW)</label>
+  <input id="akw" type="number" inputmode="decimal" value="22">
+  <label for="rkw">Rapid charger (kW)</label>
+  <input id="rkw" type="number" inputmode="decimal" value="100">
+  <p class="note" style="margin-top:12px">Estimates only. Assumes 230 V, about 12% loss on a granny lead and 10% on other AC chargers. On rapid chargers the vehicle averages about 78% of the lower of the charger's rating and its own limit up to 80%, then about a third of that above 80%. Cold weather slows charging.</p>
+</details>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const n=id=>parseFloat($(id).value);
+const pos=(id,d)=>n(id)>0?n(id):d;
+const KEY='granny-two-v2';
+const keep=['plugA','plugB','haveA','haveB','need','dep','kwh','amps','rkw','vac','vdc','hkw','akw','chg'];
+let chg='granny';
+const d=new Date(),nowT=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+$('plugA').value=nowT;$('plugB').value=nowT;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');keep.forEach(k=>{if(s[k]==null||s[k]==='')return;if(k==='chg')chg=s[k];else $(k).value=s[k]})}catch(e){}
+const mins=t=>{const p=(t||'00:00').split(':').map(Number);return p[0]*60+p[1]};
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+(m%60)+' min'};
+const clock=m=>{m=Math.round(m);const day=Math.floor(m/1440);m=m%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(day===1?' tomorrow':day>1?' in '+day+' days':'')};
+const kwh=()=>pos('kwh',69);
+const ac=k=>Math.min(k,pos('vac',11));
+const dcAvg=()=>Math.min(pos('rkw',100),pos('vdc',100))*0.78;
+// kW into the battery for each charger, and the label shown on its button
+const kw={granny:()=>pos('amps',10)*0.23*0.88,home:()=>ac(pos('hkw',7.4))*0.9,ac:()=>ac(pos('akw',22))*0.9,dc:dcAvg};
+const label={granny:()=>(pos('amps',10)*0.23).toFixed(1)+' kW',home:()=>ac(pos('hkw',7.4)).toFixed(1)+' kW',ac:()=>ac(pos('akw',22)).toFixed(1)+' kW',dc:()=>Math.min(pos('rkw',100),pos('vdc',100))+' kW'};
+const r1=()=>kw[chg]()/kwh()*100; // % per hour
+const r2=()=>chg==='dc'?r1()/3:r1(); // above 80%
+function hoursTo(s,t){if(t<=s)return 0;if(chg!=='dc')return (t-s)/r1();return Math.max(0,Math.min(t,80)-s)/r1()+Math.max(0,t-Math.max(s,80))/r2()}
+function after(s,h){if(chg!=='dc'||s>=80)return Math.min(100,s+r2()*h);const t80=(80-s)/r1();if(h<=t80)return s+r1()*h;return Math.min(100,80+r2()*(h-t80))}
+const pc=id=>Math.min(100,Math.max(0,n(id)||0));
+const save=()=>{try{const o={chg};keep.forEach(k=>{if(k!=='chg')o[k]=$(k).value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+function showChg(){
+  document.querySelectorAll('.chg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===chg));
+  $('kGranny').textContent=label.granny();$('kHome').textContent=label.home();$('kAc').textContent=label.ac();$('kDc').textContent=label.dc();
+  $('speed').textContent=chg==='dc'?'Averages about '+Math.round(dcAvg())+' kW up to 80% (about '+Math.round(r1()/60*15)+'% every 15 min), slower after that.':'About '+r1().toFixed(1)+'% an hour.';
+}
+function calcA(){
+  const s=pc('haveA'),need=pc('need');
+  if(need<=s){$('ansA').textContent='You already have '+need+'%';$('subA').textContent='';save();return}
+  const h=hoursTo(s,need);
+  $('ansA').textContent='Ready at '+clock(mins($('plugA').value)+h*60);
+  $('subA').textContent='Takes '+hm(h)+' to go from '+s+'% to '+need+'%.';
+  save();
+}
+function calcB(){
+  const s=pc('haveB');let h=(mins($('dep').value)-mins($('plugB').value))/60;if(h<=0)h+=24;
+  const end=after(s,h);
+  const r15=Math.min(100,dcAvg()*0.25/kwh()*100);
+  $('ansB').textContent='About '+Math.floor(end)+'% when you leave';
+  $('subB').textContent=hm(h)+' on charge, adding '+Math.floor(end-s)+'%.'+(chg==='dc'?'':' A 15 min rapid stop adds about '+Math.round(r15)+'% more.');
+  save();
+}
+const all=()=>{showChg();calcA();calcB()};
+document.querySelectorAll('.chg button').forEach(b=>b.addEventListener('click',()=>{chg=b.dataset.c;all()}));
+$('now').addEventListener('click',()=>{const t=new Date(),v=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');$('plugA').value=v;$('plugB').value=v;$('soc').hidden=false;$('socIn').value='';$('socIn').focus();calcA();calcB()});
+$('socOk').addEventListener('click',()=>{const v=$('socIn').value;if(v!==''){$('haveA').value=v;$('haveB').value=v}$('soc').hidden=true;calcA();calcB()});
+$('goA').addEventListener('click',calcA);$('goB').addEventListener('click',calcB);
+['haveA','need','plugA'].forEach(k=>$(k).addEventListener('input',calcA));
+['haveB','plugB','dep'].forEach(k=>$(k).addEventListener('input',calcB));
+['kwh','amps','rkw','vac','vdc','hkw','akw'].forEach(k=>$(k).addEventListener('input',all));
+all();
+}
+</script>
+</body>
+</html>
