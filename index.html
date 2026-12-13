@@ -45,7 +45,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 </style>
 <h1>ChargeTide</h1>
 <p id="conn">Dongle not connected</p>
-<p class="note" style="margin:0">Version 0.4</p>
+<p class="note" style="margin:0">Version 0.6</p>
 <nav aria-label="Screens">
   <button type="button" data-t="charge">Charge</button>
   <button type="button" data-t="drive">Drive</button>
@@ -88,6 +88,19 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     </div>
   </div>
   <p id="learnMsg" class="sub" style="margin-top:10px"></p>
+  <details>
+    <summary>Add a past charge</summary>
+    <p class="note">For a charge you didn't start in the app. Uses the charger picked above.</p>
+    <label for="pcStartT">Plugged in at</label>
+    <input id="pcStartT" type="time">
+    <label for="pcStartP">Charge then (%)</label>
+    <input id="pcStartP" type="number" inputmode="decimal">
+    <label for="pcEndT">Unplugged at</label>
+    <input id="pcEndT" type="time">
+    <label for="pcEndP">Charge then (%)</label>
+    <input id="pcEndP" type="number" inputmode="decimal">
+    <button id="pcAdd" type="button">Add this charge</button>
+  </details>
 
   <button id="now" type="button" class="alt">Plugged in now</button>
   <div id="soc" class="pop hide">
@@ -120,6 +133,20 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <button id="goB" type="button">Calculate</button>
     <p class="ans" id="ansB"></p>
     <p class="sub" id="subB"></p>
+  </section>
+
+  <section>
+    <h2>Cheapest way to get what I need</h2>
+    <p class="note">For home charging. Uses your cheap-rate hours and prices on the Set up screen.</p>
+    <label for="cHave">I have (%)</label>
+    <input id="cHave" type="number" inputmode="decimal" value="30">
+    <label for="cNeed">I need (%)</label>
+    <input id="cNeed" type="number" inputmode="decimal" value="80">
+    <label for="cLeave">Leaving at</label>
+    <input id="cLeave" type="time" value="07:30">
+    <button id="goC" type="button">Calculate</button>
+    <p class="ans" id="ansC"></p>
+    <p class="sub" id="subC"></p>
   </section>
 </div>
 
@@ -219,12 +246,41 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <button id="btConnect" type="button">Connect dongle</button>
     <button id="btTest" type="button" class="ghost hide">Test my van</button>
     <p class="sub" id="btStatus" style="margin-top:10px"></p>
+    <p class="note" id="testWhen" style="margin:8px 0 0"></p>
     <ul class="chk" id="testList"></ul>
     <details>
       <summary>Dongle log</summary>
+      <button id="logShare" type="button" class="small ghost">Share log</button>
       <button id="logCopy" type="button" class="small ghost">Copy log</button>
+      <button id="logClear" type="button" class="small ghost">Clear log</button>
       <pre id="log"></pre>
     </details>
+  </section>
+
+  <section>
+    <h2>Fault codes</h2>
+    <p class="note">Read only. Nothing is cleared. Ask a garage about any code before ignoring it.</p>
+    <button id="dtcRead" type="button" class="ghost">Read fault codes</button>
+    <p class="sub" id="dtcSub" style="margin-top:10px"></p>
+    <ul class="chk" id="dtcList"></ul>
+  </section>
+
+  <section>
+    <h2>Send live data to ABRP</h2>
+    <p class="note">While the dongle is connected, ChargeTide can pass your charge, health, speed and power to A Better Route Planner, so ABRP doesn't need the dongle. In ABRP, open your vehicle's live data settings, choose the Generic option and copy the token.</p>
+    <label for="abrpTok">ABRP token</label>
+    <input id="abrpTok" type="text" autocomplete="off" spellcheck="false">
+    <label><input id="abrpOn" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Send to ABRP</label>
+    <p class="sub" id="abrpSub"></p>
+  </section>
+
+  <section>
+    <h2>Your data</h2>
+    <p class="note">Save everything (settings, learned charges, saved log) to a file, or load it on another phone or browser.</p>
+    <button id="expBtn" type="button" class="ghost">Export my data</button>
+    <label for="impFile" style="margin-top:16px">Import a ChargeTide file</label>
+    <input id="impFile" type="file" accept=".json,application/json">
+    <p class="sub" id="dataSub" style="margin-top:10px"></p>
   </section>
 
   <section>
@@ -244,6 +300,18 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <input id="vac" type="number" inputmode="decimal" value="11">
     <label for="vdc">Rapid charging limit (kW)</label>
     <input id="vdc" type="number" inputmode="decimal" value="100">
+  </section>
+
+  <section>
+    <h2>Electricity tariff</h2>
+    <label for="cFrom">Cheap rate starts</label>
+    <input id="cFrom" type="time" value="00:30">
+    <label for="cTo">Cheap rate ends</label>
+    <input id="cTo" type="time" value="05:30">
+    <label for="cP">Cheap price (p per kWh)</label>
+    <input id="cP" type="number" inputmode="decimal" value="9.40">
+    <label for="fP">Normal price (p per kWh)</label>
+    <input id="fP" type="number" inputmode="decimal" value="33.33">
   </section>
 
   <section>
@@ -268,14 +336,14 @@ const $=id=>document.getElementById(id);
 const n=id=>parseFloat($(id).value);
 const pos=(id,d)=>n(id)>0?n(id):d;
 const KEY='granny-two-v2';
-const keep=['plugA','plugB','haveA','haveB','need','dep','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc'];
+const keep=['plugA','plugB','haveA','haveB','need','dep','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cHave','cNeed','cLeave','cFrom','cTo','cP','fP'];
 const CH=['granny','home','ac','dc'],CHN={granny:'Granny',home:'Home wallbox',ac:'Public AC',dc:'Rapid'};
 let S={chg:'granny',tab:'charge',sessions:{granny:[],home:[],ac:[],dc:[]},pending:null,lt:{mi:0,kwh:0}};
 const tnow=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 $('plugA').value=tnow();$('plugB').value=tnow();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');keep.forEach(k=>{if(s[k]!=null&&s[k]!=='')$(k).value=s[k]});
-  if(s.chg)S.chg=s.chg;if(s.tab)S.tab=s.tab;if(s.sessions)S.sessions={...S.sessions,...s.sessions};if(s.pending)S.pending=s.pending;if(s.lt)S.lt=s.lt}catch(e){}
-const save=()=>{try{const o={chg:S.chg,tab:S.tab,sessions:S.sessions,pending:S.pending,lt:S.lt};keep.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+  if(s.chg)S.chg=s.chg;if(s.tab)S.tab=s.tab;if(s.sessions)S.sessions={...S.sessions,...s.sessions};if(s.pending)S.pending=s.pending;if(s.lt)S.lt=s.lt;S.abrpOn=!!s.abrpOn}catch(e){}
+const save=()=>{try{const o={chg:S.chg,tab:S.tab,sessions:S.sessions,pending:S.pending,lt:S.lt,abrpOn:!!S.abrpOn};keep.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mins=t=>{const p=(t||'00:00').split(':').map(Number);return p[0]*60+p[1]};
 const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+(m%60)+' min'};
@@ -354,7 +422,29 @@ function showRange(){
   $('dAns').textContent='About '+Math.round(rangeAt(d,lt))+' real miles';
   $('dSub').textContent='Worst trip: '+Math.round(rangeAt(d,pos('worst',1.8)))+' miles. Best trip: '+Math.round(rangeAt(d,pos('best',3)))+' miles. Each 1% is about '+(kwh()/100*lt).toFixed(1)+' miles.';
 }
-function all(){showChg();calcA();calcB();showPend();showLearned();showRange()}
+/* ---------- cheapest charge ---------- */
+const wallKw={granny:()=>pos('amps',10)*0.23,home:()=>ac(pos('hkw',7.4)),ac:()=>ac(pos('akw',22)),dc:()=>Math.min(pos('rkw',100),pos('vdc',100))};
+function cheapOverlap(a,b){ // minutes of cheap rate between absolute minutes a and b (from midnight today)
+  let f=mins($('cFrom').value),t=mins($('cTo').value);if(t<=f)t+=1440;let tot=0;
+  for(let d=-1;d<=3;d++){const s=f+d*1440,e=t+d*1440;tot+=Math.max(0,Math.min(b,e)-Math.max(a,s))}return tot}
+const money=p=>'£'+(p/100).toFixed(2);
+function calcC(){
+  if(S.chg==='ac'||S.chg==='dc'){$('ansC').textContent='Pick Granny or Home wallbox';$('subC').textContent='The cheap rate only applies to charging at home.';save();return}
+  const s=pc('cHave'),need=pc('cNeed');
+  if(need<=s){$('ansC').textContent='You already have '+need+'%';$('subC').textContent='';save();return}
+  const d=new Date(),now=d.getHours()*60+d.getMinutes();let L=mins($('cLeave').value);if(L<=now)L+=1440;
+  const H=Math.round(hoursTo(s,need)*60),kw=wallKw[S.chg](),cp=n('cP')||0,fp=n('fP')||0;
+  const cost=(a,len)=>{const c=cheapOverlap(a,a+len);return (c*cp+(len-c)*fp)*kw/60};
+  if(now+H>L){const got=after(s,(L-now)/60);$('ansC').textContent='Plug in now';$('subC').textContent='Even charging straight away, you would only reach about '+Math.floor(got)+'% by '+$('cLeave').value+'. That would cost about '+money(cost(now,L-now))+'.';save();return}
+  let best=null;
+  for(let st=now;st+H<=L;st+=5){const c=cheapOverlap(st,st+H);if(!best||c>best.c)best={st,c}}
+  const full=H-best.c;
+  $('ansC').textContent=(best.st===now?'Start now':'Start charging at '+clock(best.st).replace(' tomorrow',''));
+  const parts=[];if(best.c)parts.push(hm(best.c/60)+' at the cheap rate');if(full)parts.push(hm(full/60)+' at the normal rate');
+  $('subC').textContent='Ready at '+clock(best.st+H)+'. '+parts.join(' and ')+'. About '+money(cost(best.st,H))+(best.st!==now?' (starting now would be about '+money(cost(now,H))+').':'.')+(best.c===H?' All at the cheap rate.':'');
+  save();
+}
+function all(){showChg();calcA();calcB();calcC();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
 function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['charge','drive','battery','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();window.scrollTo(0,0)}
@@ -367,51 +457,76 @@ $('socOk').addEventListener('click',()=>{const v=$('socIn').value;if(v!==''){$('
 $('unplug').addEventListener('click',()=>{$('unpBox').classList.remove('hide');$('unpIn').value=live.soc!=null?Math.round(live.soc):'';$('unpIn').focus()});
 $('unpOk').addEventListener('click',()=>{const v=parseFloat($('unpIn').value);if(v>=0&&v<=100&&S.pending)learnFrom(v)});
 $('unpCancel').addEventListener('click',()=>{S.pending=null;$('unpBox').classList.add('hide');save();all()});
-$('goA').addEventListener('click',calcA);$('goB').addEventListener('click',calcB);
+$('goA').addEventListener('click',calcA);$('goB').addEventListener('click',calcB);$('goC').addEventListener('click',calcC);
+['cHave','cNeed','cLeave','cFrom','cTo','cP','fP'].forEach(k=>$(k).addEventListener('input',calcC));
 ['haveA','need','plugA'].forEach(k=>$(k).addEventListener('input',()=>{calcA();showRange()}));
 ['haveB','plugB','dep'].forEach(k=>$(k).addEventListener('input',()=>{calcB();showRange()}));
 ['kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc'].forEach(k=>$(k).addEventListener('input',()=>{save();all()}));
 
 /* ---------- OBD2 over Bluetooth LE ---------- */
-const live={soc:null,kwhLeft:null,roll:null};
-const logLines=[];function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>300)logLines.shift();$('log').textContent=logLines.join('\n')}
-$('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logLines.join('\n'));$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy failed'}});
-let dev=null,rx=null,tx=null,buf='',waiter=null,busy=Promise.resolve(),curHdr=null,connected=false;
-const SERVICES=[0xfff0,0xffe0,0x18f0,0xffb0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','0000fff0-0000-1000-8000-00805f9b34fb'];
-function onData(e){const t=new TextDecoder().decode(e.target.value);buf+=t;if(buf.includes('>')&&waiter){const w=waiter;waiter=null;const out=buf;buf='';w(out)}}
-async function write(s){const data=new TextEncoder().encode(s);for(let i=0;i<data.length;i+=20){const part=data.slice(i,i+20);if(tx.properties.writeWithoutResponse)await tx.writeValueWithoutResponse(part);else await tx.writeValue(part)}}
-function send(cmd,ms=3000){const run=async()=>{if(!connected)return null;buf='';const p=new Promise(res=>{waiter=res;setTimeout(()=>{if(waiter===res){waiter=null;res(null)}},ms)});await write(cmd+'\r');const r=await p;log('> '+cmd+'  < '+(r==null?'(no reply)':r.replace(/[\r\n]+/g,' | ').replace(/>/g,'').trim()));return r};busy=busy.then(run,run);return busy}
+const live={soc:null,kwhLeft:null,roll:null,soh:null,volt:null,amp:null,spd:null};
+const LOGKEY='chargetide-log',TESTKEY='chargetide-test';
+let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
+let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
+function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
+showLog();
+const logText=()=>'ChargeTide 0.5 dongle log\n'+logLines.join('\n');
+$('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
+$('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText());$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
+$('logClear').addEventListener('click',()=>{logLines=[];showLog();try{localStorage.removeItem(LOGKEY)}catch(e){}});
+function selectLog(){const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+try{const t=JSON.parse(localStorage.getItem(TESTKEY)||'null');if(t){$('testList').innerHTML=t.html;$('testWhen').textContent='Last test: '+t.when}}catch(e){}
+
+let dev=null,rx=null,tx=null,buf='',waiter=null,busy=Promise.resolve(),connected=false,cur={};
+// Preferred order: Vgate iCar Pro BLE, then common serial services
+const PREF=['e7810a71-73ae-499d-8c15-faa9aef0c3f2','0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','0000ffb0-0000-1000-8000-00805f9b34fb'];
+const dec8=new TextDecoder();
+function onData(e){const v=e.target.value;buf+=dec8.decode(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));if(buf.includes('>')&&waiter){const w=waiter;waiter=null;const out=buf;buf='';w(out)}}
+async function write(s){const data=new TextEncoder().encode(s);for(let i=0;i<data.length;i+=20){const part=data.slice(i,i+20);if(tx.properties.write)await tx.writeValue(part);else await tx.writeValueWithoutResponse(part)}}
+function send(cmd,ms=2500){const run=async()=>{if(!connected)return null;buf='';const p=new Promise(res=>{waiter=res;setTimeout(()=>{if(waiter===res){waiter=null;res(buf?buf:null)}},ms)});try{await write(cmd+'\r')}catch(e){log('Write failed: '+(e&&e.message||e));waiter=null;return null}const r=await p;log('> '+cmd+'  < '+(r==null?'(no reply)':r.replace(/[\r\n]+/g,' | ').replace(/>/g,'').trim()));return r};busy=busy.then(run,run);return busy}
+async function pickChars(srv){
+  let svcs=[];try{svcs=await srv.getPrimaryServices()}catch(e){log('Could not list services: '+(e&&e.message||e))}
+  log('Services: '+svcs.map(s=>s.uuid.slice(0,8)).join(', '));
+  svcs.sort((a,b)=>{const ia=PREF.indexOf(a.uuid),ib=PREF.indexOf(b.uuid);return (ia<0?99:ia)-(ib<0?99:ib)});
+  for(const s of svcs){let chars=[];try{chars=await s.getCharacteristics()}catch(e){continue}
+    log(' '+s.uuid.slice(0,8)+': '+chars.map(c=>c.uuid.slice(0,8)+'['+['read','write','writeWithoutResponse','notify','indicate'].filter(p=>c.properties[p]).join('/')+']').join(' '));
+    const both=chars.find(c=>(c.properties.notify||c.properties.indicate)&&(c.properties.write||c.properties.writeWithoutResponse));
+    const nc=both||chars.find(c=>c.properties.notify||c.properties.indicate),wc=both||chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);
+    if(nc&&wc){log('Using '+s.uuid.slice(0,8)+' notify '+nc.uuid.slice(0,8)+' write '+wc.uuid.slice(0,8));return [nc,wc]}}
+  return [null,null];
+}
 async function connect(){
   if(!navigator.bluetooth){$('btStatus').textContent='This browser cannot use Bluetooth. Use Chrome on Android or a computer.';return}
   try{
-    $('btStatus').textContent='Choose your dongle from the list.';
-    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
+    $('btStatus').textContent='Choose your dongle from the list. Vgate dongles usually show as IOS-Vlink or similar.';
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[...PREF,0xfff0,0xffe0,0x18f0,0xffb0]});
     dev.addEventListener('gattserverdisconnected',onGone);
+    log('Chosen: '+(dev.name||'(no name)'));
     $('btStatus').textContent='Connecting to '+(dev.name||'dongle')+'...';
     const srv=await dev.gatt.connect();
-    let svcs=[];try{svcs=await srv.getPrimaryServices()}catch(e){}
-    rx=tx=null;
-    for(const s of svcs){let chars=[];try{chars=await s.getCharacteristics()}catch(e){continue}
-      const nc=chars.find(c=>c.properties.notify||c.properties.indicate),wc=chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);
-      if(nc&&wc){rx=nc;tx=wc;log('Using service '+s.uuid);break}}
-    if(!rx){$('btStatus').textContent='Connected, but this dongle does not offer a serial link I recognise. Copy the dongle log and send it to me.';log('No serial service found');return}
+    [rx,tx]=await pickChars(srv);
+    if(!rx){$('btStatus').textContent='Connected, but this dongle has no serial link I recognise. Share the dongle log with me.';log('No serial link found');return}
     rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
-    connected=true;curHdr=null;
+    connected=true;cur={};
     $('btStatus').textContent='Setting up the dongle...';
-    await send('ATZ',4000);for(const c of ['ATE0','ATL0','ATS0','ATH0','ATSP6','ATAT1','ATST96'])await send(c);
+    const z=await send('ATZ',4000);
+    if(!z){log('No answer to ATZ: link may be wrong');$('btStatus').textContent='The dongle is not answering. Share the dongle log with me.'}
+    for(const c of ['ATE0','ATL0','ATS0','ATH0','ATAT1','ATST96','ATSP6'])await send(c);
+    await send('ATI');
     $('btStatus').textContent='Connected to '+(dev.name||'dongle')+'. Tap Test my van the first time.';
     $('conn').textContent='Dongle connected';$('btConnect').textContent='Disconnect dongle';$('btTest').classList.remove('hide');
     wake();loop();
   }catch(e){$('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
 }
-function onGone(){connected=false;live.soc=live.kwhLeft=live.roll=null;$('conn').textContent='Dongle not connected';$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent='Dongle disconnected.';liveUI();log('Disconnected')}
+function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);$('conn').textContent='Dongle not connected';$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent='Dongle disconnected.';liveUI();log('Disconnected')}
 $('btConnect').addEventListener('click',()=>{if(connected&&dev){dev.gatt.disconnect()}else connect()});
 if(!navigator.bluetooth)$('btNote').textContent+=' This browser does not offer Bluetooth.';
 
 function parse(t,prefix){
   if(!t)return null;const u=t.toUpperCase();if(/NO DATA|ERROR|\?|STOPPED|UNABLE|BUS/.test(u))return null;
   let count=null,hex='';
-  for(let l of u.split(/[\r\n]+/)){l=l.replace(/\s|>/g,'');if(!l||/SEARCHING/.test(l))continue;
+  for(let l of u.split(/[\r\n]+/)){l=l.replace(/\s|>/g,'');if(!l||/SEARCHING|^OK$/.test(l))continue;
     if(/^[0-9A-F]{3}$/.test(l)){count=parseInt(l,16);continue}
     const m=l.match(/^[0-9A-F]:([0-9A-F]*)$/);hex+=m?m[1]:l}
   if(count)hex=hex.slice(0,count*2);
@@ -420,9 +535,26 @@ function parse(t,prefix){
 }
 function bits(b,bix,len){let v=0;for(let i=0;i<len;i++){const bit=bix+i,by=b[bit>>3];if(by==null)return NaN;v=v*2+((by>>(7-(bit&7)))&1)}return v}
 const dec=(b,f)=>{if(!b)return null;let v=bits(b,f.bix||0,f.len);if(isNaN(v))return null;if(f.sign&&v>=2**(f.len-1))v-=2**f.len;return v*(f.mul||1)/(f.div||1)+(f.add||0)};
-async function hdr(h,r){if(curHdr===h)return;await send('ATSH'+h);if(r){await send('ATCRA'+r);await send('ATFCSH'+h);await send('ATFCSD300000');await send('ATFCSM1')}else{await send('ATCRA');await send('ATFCSM0')}curHdr=h}
-async function uds(h,r,did){await hdr(h,r);return parse(await send('22'+did),'62'+did)}
-const bms=did=>uds('6B4','694',did);
+/* a route is how to reach one module: protocol, request id, reply filter */
+async function route(c){
+  if(cur.p!==c.p){await send('ATSP'+c.p);cur={p:c.p}}
+  if(cur.key===c.key)return;
+  if(c.p==='7'){await send('ATCP'+c.cp);await send('ATSH'+c.h)}else await send('ATSH'+c.h);
+  if(c.r){await send('ATCRA'+c.r)}else await send('ATCRA');
+  if(c.fc){await send('ATFCSH'+c.fc);await send('ATFCSD300000');await send('ATFCSM1')}else await send('ATFCSM0');
+  await send(c.hd?'ATH1':'ATH0');
+  cur.key=c.key;
+}
+const ROUTES={
+  b11:{key:'b11',p:'6',h:'6B4',r:'694',fc:'6B4'},
+  b11open:{key:'b11open',p:'6',h:'6B4',r:null,fc:'6B4',hd:true},
+  b29:{key:'b29',p:'7',cp:'18',h:'DA44F1',r:'18DAF144',fc:'18DA44F1'},
+  b29b:{key:'b29b',p:'7',cp:'18',h:'DAC0F1',r:'18DAF1C0',fc:'18DAC0F1'},
+  obd:{key:'obd',p:'6',h:'7DF',r:null},
+};
+let bmsRoute=null;try{bmsRoute=localStorage.getItem('chargetide-bms')||null}catch(e){}
+async function req(c,did){await route(c);return parse(await send('22'+did),'62'+did)}
+const bms=did=>req(ROUTES[bmsRoute||'b11'],did);
 const R={
   soc:async()=>dec(await bms('D410'),{len:16,div:512}),
   kwh:async()=>dec(await bms('D865'),{len:16,div:64}),
@@ -437,48 +569,89 @@ const R={
   vmax:async()=>dec(await bms('D870'),{len:16}),
   nhi:async()=>dec(await bms('D43B'),{len:8,add:1}),
   nlo:async()=>dec(await bms('D43C'),{len:8,add:1}),
-  speed:async()=>{await hdr('7DF',null);const b=parse(await send('010D'),'410D');return b&&b.length?b[0]:null},
+  speed:async()=>{await route(ROUTES.obd);const b=parse(await send('010D'),'410D');return b&&b.length?b[0]:null},
 };
 const ok=(v,lo,hi)=>v!=null&&isFinite(v)&&v>=lo&&v<=hi?v:null;
-async function cellList(did,div,lo,hi){const b=await bms(did);if(!b)return null;const out=[];for(let i=0;i+1<b.length;i+=2)out.push((b[i]*256+b[i+1])/div);const v=out.filter(x=>x>=lo&&x<=hi);return v.length>=8?out:null}
+async function findBms(){
+  for(const k of ['b11','b11open','b29','b29b']){const v=ok(dec(await req(ROUTES[k],'D410'),{len:16,div:512}),0,100);if(v!=null){bmsRoute=k;try{localStorage.setItem('chargetide-bms',k)}catch(e){}log('Battery module found by route '+k);return k}}
+  return null;
+}
+async function cellList(did,div,lo,hi){const b=await bms(did);if(!b)return null;const out=[];for(let i=0;i+1<b.length;i+=2)out.push((b[i]*256+b[i+1])/div);const v=out.filter(x=>x>=lo&&x<=hi);return v.length>=8?out.slice(0,out.length-[...out].reverse().findIndex(x=>x>0)):null}
 async function tyres(){
   const toBar=psi=>psi/14.5038,good=a=>a.every(x=>x!=null&&x>=1.2&&x<=6.5);
-  const w=[];for(const d of ['A0F1','A0F2','A0F3','A0F4'])w.push(await uds('740','4C0',d));
-  if(w.some(Boolean)){
-    for(const f of [b=>b&&b[0]*0.398,b=>b&&bits(b,0,16)/10*0.145038,b=>b&&b[1]/4]){const a=w.map(b=>b?toBar(f(b)):null);if(good(a))return{FL:a[0],FR:a[1],RR:a[2],RL:a[3]}}
-  }
-  const b=await uds('742','4C2','A077');if(b&&b.length>=7){const a=[b[3],b[4],b[5],b[6]].map(toBar);if(good(a))return{FL:a[0],FR:a[1],RL:a[2],RR:a[3]}}
-  const c=[];for(const d of ['A020','A021','A022','A023']){const x=await uds('7DA','7E2',d);c.push(x?toBar(x[0]*1541/4250):null)}
+  const r1={key:'t740',p:'6',h:'740',r:'4C0',fc:'740'},r2={key:'t742',p:'6',h:'742',r:'4C2',fc:'742'},r3={key:'t7DA',p:'6',h:'7DA',r:'7E2',fc:'7DA'};
+  const w=[];for(const d of ['A0F1','A0F2','A0F3','A0F4'])w.push(await req(r1,d));
+  if(w.some(Boolean)){for(const f of [b=>b&&b[0]*0.398,b=>b&&bits(b,0,16)/10*0.145038,b=>b&&b[1]/4]){const a=w.map(b=>b?toBar(f(b)):null);if(good(a))return{FL:a[0],FR:a[1],RR:a[2],RL:a[3]}}}
+  const b=await req(r2,'A077');if(b&&b.length>=7){const a=[b[3],b[4],b[5],b[6]].map(toBar);if(good(a))return{FL:a[0],FR:a[1],RL:a[2],RR:a[3]}}
+  const c=[];for(const d of ['A020','A021','A022','A023']){const x=await req(r3,d);c.push(x?toBar(x[0]*1541/4250):null)}
   if(good(c))return{FL:c[0],FR:c[1],RL:c[2],RR:c[3]};
   return null;
 }
+let tyresOk=true;
 
 /* test my van */
+let testing=false;
 $('btTest').addEventListener('click',async()=>{
+  if(testing)return;testing=true;
   const L=$('testList');L.innerHTML='';const row=(name,val)=>{L.insertAdjacentHTML('beforeend','<li><span>'+esc(name)+'</span><b>'+esc(val)+'</b></li>')};
-  $('btStatus').textContent='Testing. This takes about half a minute.';
-  const t=[['Charge %',R.soc,v=>ok(v,0,100)&&v.toFixed(1)+'%'],['Energy left',R.kwh,v=>ok(v,0,120)&&v.toFixed(1)+' kWh'],['Battery voltage',R.volt,v=>ok(v,150,500)&&v.toFixed(0)+' V'],['Battery current',R.amp,v=>ok(v,-600,600)&&v.toFixed(1)+' A'],['Speed',R.speed,v=>ok(v,0,250)!=null&&v+' km/h'],['Battery health',R.soh,v=>ok(v,50,110)&&v.toFixed(1)+'%'],['Hottest cell temp',R.tmax,v=>ok(v,-30,70)!=null&&v+' °C'],['Coolest cell temp',R.tmin,v=>ok(v,-30,70)!=null&&v+' °C'],['Highest cell',R.vmax,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V'],['Lowest cell',R.vmin,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V']];
-  for(const [name,fn,fmt] of t){let v=null;try{v=await fn()}catch(e){}const s=v!=null&&fmt(v);row(name,s||'No reply')}
-  const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply');
-  const ty=await tyres();row('Tyre pressures',ty?'Found':'Not found');
-  if(ty)showTyres(ty);
-  const s=await R.soh();if(ok(s,50,110)){$('soh').value=s.toFixed(1);save();all()}
-  $('btStatus').textContent='Test finished. Anything marked No reply could not be read on your van with the codes I have.';
+  $('btStatus').textContent='Testing. This takes about a minute. Keep the app open.';log('--- Test my van ---');
+  const z=await send('ATI');row('Dongle answers',z&&!/\?/.test(z)?'Yes':'No reply');
+  await route(ROUTES.obd);const o=await send('0100',5000);row('Van answers basic OBD',parse(o,'4100')?'Yes':'No reply');
+  const found=await findBms();row('Battery module',found?'Found ('+found+')':'Not found');
+  if(found){
+    const t=[['Charge %',R.soc,v=>ok(v,0,100)&&v.toFixed(1)+'%'],['Energy left',R.kwh,v=>ok(v,0,120)&&v.toFixed(1)+' kWh'],['Battery voltage',R.volt,v=>ok(v,150,500)&&v.toFixed(0)+' V'],['Battery current',R.amp,v=>ok(v,-600,600)!=null&&v.toFixed(1)+' A'],['Battery health',R.soh,v=>ok(v,50,110)&&v.toFixed(1)+'%'],['Hottest cell temp',R.tmax,v=>ok(v,-30,70)!=null&&v+' °C'],['Coolest cell temp',R.tmin,v=>ok(v,-30,70)!=null&&v+' °C'],['Highest cell',R.vmax,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V'],['Lowest cell',R.vmin,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V']];
+    for(const [name,fn,fmt] of t){let v=null;try{v=await fn()}catch(e){}const s=v!=null&&fmt(v);row(name,s||'No reply')}
+    const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply');
+    const s=ok(await R.soh(),50,110);if(s!=null){$('soh').value=s.toFixed(1);save();all()}
+  }
+  let spd=null;try{spd=await R.speed()}catch(e){}row('Speed',ok(spd,0,250)!=null?spd+' km/h':'No reply (phone GPS will be used)');
+  const ty=await tyres();tyresOk=!!ty;row('Tyre pressures',ty?'Found':'Not found');if(ty)showTyres(ty);
+  const when=new Date().toLocaleString('en-GB');$('testWhen').textContent='Last test: '+when;
+  try{localStorage.setItem(TESTKEY,JSON.stringify({when,html:L.innerHTML}))}catch(e){}
+  $('btStatus').textContent=found?'Test finished. Anything marked No reply could not be read on your van yet.':'Test finished. The battery module did not answer. Please share the dongle log with me.';
+  log('--- Test finished ---');testing=false;
 });
 
+/* fault codes, read only */
+const dtcName=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+b.toString(16).toUpperCase().padStart(2,'0');
+$('dtcRead').addEventListener('click',async()=>{
+  if(!connected){$('dtcSub').textContent='Connect the dongle first.';return}
+  $('dtcSub').textContent='Reading...';const L=$('dtcList');L.innerHTML='';const out=[];
+  await route(ROUTES.obd);const b=parse(await send('03',5000),'43');
+  if(b&&b.length){const n=b[0];for(let k=0,i=1;k<n&&i+1<b.length;k++,i+=2){if(b[i]||b[i+1])out.push(['Standard',dtcName(b[i],b[i+1])])}}
+  if(bmsRoute){await route(ROUTES[bmsRoute]);const u=parse(await send('1902FF',5000),'5902');
+    if(u){for(let i=1;i+3<u.length;i+=4){const code=dtcName(u[i],u[i+1])+'-'+u[i+2].toString(16).toUpperCase().padStart(2,'0');if(u[i]||u[i+1]||u[i+2])out.push(['Battery module',code+((u[i+3]&1)?' (active now)':' (stored)')])}}}
+  L.innerHTML=out.map(([w,c])=>'<li><span>'+esc(w)+'</span><b>'+esc(c)+'</b></li>').join('');
+  $('dtcSub').textContent=out.length?out.length+' code'+(out.length>1?'s':'')+' found. Search the code online or ask a garage. Vauxhall-only codes may have no public meaning.':'No fault codes reported.';
+});
+
+/* ABRP */
+$('abrpOn').checked=!!S.abrpOn;
+$('abrpOn').addEventListener('change',()=>{S.abrpOn=$('abrpOn').checked;save();$('abrpSub').textContent=S.abrpOn?'Will send every 15 seconds while the dongle is connected.':'Off.'});
+$('abrpTok').addEventListener('input',save);
+let abrpLast=0;
+function abrpSend(){
+  const tok=$('abrpTok').value.trim();if(!S.abrpOn||!tok||live.soc==null)return;
+  const now=Date.now();if(now-abrpLast<15000)return;abrpLast=now;
+  const t={utc:Math.round(now/1000),soc:+live.soc.toFixed(1)};
+  if(live.soh!=null)t.soh=+live.soh.toFixed(1);if(live.spd!=null)t.speed=Math.round(live.spd);
+  if(live.volt!=null)t.voltage=+live.volt.toFixed(1);if(live.amp!=null)t.current=+live.amp.toFixed(1);
+  if(live.volt!=null&&live.amp!=null){t.power=+(live.volt*live.amp/1000).toFixed(2);t.is_charging=(live.spd||0)<1&&t.power*(T.pSum<0?-1:1)<-0.5?1:0}
+  const url='https://api.iternio.com/1/tlm/send?api_key=32b2162f-9599-4647-8139-66e9f9528370&token='+encodeURIComponent(tok)+'&tlm='+encodeURIComponent(JSON.stringify(t));
+  fetch(url,{mode:'no-cors'}).then(()=>{$('abrpSub').textContent='Last sent to ABRP at '+tnow()+'. ABRP does not confirm receipt, so check the ABRP app shows your live charge.'}).catch(()=>{$('abrpSub').textContent='Could not reach ABRP at '+tnow()+'. Check your signal.'});
+}
+
 /* live loop */
-const T={startKwh:null,prevKwh:null,mi:0,last:null,samples:[],pSum:0,gpsSpd:null,spdFails:0,lastTyre:0,lastSave:0,lastBat:0};
+const T={startKwh:null,prevKwh:null,prevT:null,mi:0,last:null,samples:[],pSum:0,gpsSpd:null,spdFails:0,lastTyre:0,lastSave:0,lastBat:0,lastSoh:0};
 let wl=null;async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&connected)wake()});
 let gpsId=null,gpsPrev=null;
 function gps(){if(gpsId!=null||!navigator.geolocation)return;gpsId=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(c.speed!=null&&c.accuracy<50)T.gpsSpd=c.speed*3.6;else if(gpsPrev&&c.accuracy<50){const dt=(p.timestamp-gpsPrev.t)/3600000;if(dt>0){const R0=6371,toR=Math.PI/180,dLat=(c.latitude-gpsPrev.la)*toR,dLon=(c.longitude-gpsPrev.lo)*toR,a=Math.sin(dLat/2)**2+Math.cos(gpsPrev.la*toR)*Math.cos(c.latitude*toR)*Math.sin(dLon/2)**2;T.gpsSpd=2*R0*Math.asin(Math.sqrt(a))/dt}}gpsPrev={t:p.timestamp,la:c.latitude,lo:c.longitude}},()=>{},{enableHighAccuracy:true})}
 async function loop(){
+  // gentle polling: a handful of requests, then a rest
   while(connected){
-    try{
-      if(S.tab==='battery')await batteryPoll();
-      else await drivePoll();
-    }catch(e){log('Loop error: '+(e&&e.message||e))}
-    await new Promise(r=>setTimeout(r,S.tab==='battery'?4000:1500));
+    if(!testing){try{if(S.tab==='battery')await batteryPoll();else await drivePoll()}catch(e){log('Loop error: '+(e&&e.message||e))}}
+    await new Promise(r=>setTimeout(r,S.tab==='battery'?5000:2000));
   }
 }
 async function drivePoll(){
@@ -486,9 +659,11 @@ async function drivePoll(){
   let k=ok(await R.kwh(),0,kwhNew()*1.1);
   if(k!=null&&live.soc!=null){const exp=live.soc/100*kwh();if(Math.abs(k-exp)>exp*0.3+3)k=null}
   live.kwhLeft=k??(live.soc!=null?live.soc/100*kwh():null);
-  const v=ok(await R.volt(),150,500),a=ok(await R.amp(),-600,600);
-  let spd=ok(await R.speed(),0,250);if(spd==null){T.spdFails++;if(T.spdFails>2){gps();spd=T.gpsSpd}}else T.spdFails=0;
+  live.volt=ok(await R.volt(),150,500);live.amp=ok(await R.amp(),-600,600);
   const now=Date.now();
+  if(now-T.lastSoh>300000){T.lastSoh=now;const s=ok(await R.soh(),50,110);if(s!=null){live.soh=s;$('soh').value=s.toFixed(1)}}
+  let spd=T.spdFails>2?null:ok(await R.speed(),0,250);if(spd==null){T.spdFails++;if(T.spdFails>2){gps();spd=T.gpsSpd}}else T.spdFails=0;
+  live.spd=spd;
   if(spd!=null&&T.last){const dh=(now-T.last)/3.6e6;if(dh<0.01)T.mi+=spd*0.621371*dh}
   T.last=now;
   if(live.kwhLeft!=null){
@@ -499,9 +674,10 @@ async function drivePoll(){
     const back=T.samples.find(s=>s.mi>=T.mi-20)||T.samples[0];const dm=T.mi-back.mi,dk=back.kwh-live.kwhLeft;
     live.roll=dm>=2&&dk>0.1?dm/dk:null;
   }
-  let inst=null;if(v!=null&&a!=null&&spd!=null&&spd>5){const raw=v*a/1000;T.pSum+=raw;const kw=raw*(T.pSum<0?-1:1);inst=kw>0.5?(spd*0.621371)/kw:(kw<-0.5?'Regen':null)}
-  if(now-T.lastTyre>30000){T.lastTyre=now;const ty=await tyres();if(ty)showTyres(ty)}
+  let inst=null;if(live.volt!=null&&live.amp!=null&&spd!=null&&spd>5){const raw=live.volt*live.amp/1000;T.pSum+=raw;const kw=raw*(T.pSum<0?-1:1);inst=kw>0.5?(spd*0.621371)/kw:(kw<-0.5?'Regen':null)}
+  if(tyresOk&&now-T.lastTyre>60000){T.lastTyre=now;const ty=await tyres();if(ty)showTyres(ty);else tyresOk=false}
   if(now-T.lastSave>30000){T.lastSave=now;save()}
+  abrpSend();
   liveUI(spd,inst);
 }
 function liveUI(spd,inst){
@@ -537,6 +713,30 @@ function showCells(list,unit,fmt,div){
 }
 $('readCells').addEventListener('click',async()=>{if(!connected)return;$('cellSub').textContent='Reading every cell...';const c=await cellList('D440',1000,2.5,4.5);if(c)showCells(c,' V',x=>x.toFixed(3));else{$('cellSub').textContent='Your van did not answer this request.';$('cells').innerHTML=''}});
 $('readSoh').addEventListener('click',async()=>{if(!connected)return;$('cellSub').textContent='Reading every cell...';const c=await cellList('D4B5',16,50,110);if(c)showCells(c,'%',x=>x.toFixed(1));else{$('cellSub').textContent='Your van did not answer this request.';$('cells').innerHTML=''}});
+
+/* ---------- add a past charge ---------- */
+$('pcAdd').addEventListener('click',()=>{
+  const a=$('pcStartT').value,b=$('pcEndT').value,sp=parseFloat($('pcStartP').value),ep=parseFloat($('pcEndP').value);
+  if(!a||!b||!(sp>=0&&sp<=100)||!(ep>=0&&ep<=100)){$('learnMsg').textContent='Fill in all four boxes first.';return}
+  let h=(mins(b)-mins(a))/60;if(h<=0)h+=24;
+  S.pending={t:Date.now()-h*3.6e6,soc:sp,chg:S.chg};learnFrom(ep);
+  ['pcStartT','pcEndT','pcStartP','pcEndP'].forEach(k=>$(k).value='');
+});
+
+/* ---------- export and import ---------- */
+$('expBtn').addEventListener('click',async()=>{
+  save();const data={app:'ChargeTide',version:'0.5',saved:new Date().toISOString(),settings:JSON.parse(localStorage.getItem(KEY)||'{}'),bms:localStorage.getItem('chargetide-bms'),log:logLines};
+  const text=JSON.stringify(data,null,1),name='ChargeTide-data-'+new Date().toISOString().slice(0,10)+'.json';
+  try{const f=new File([text],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ChargeTide data'});$('dataSub').textContent='Shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('dataSub').textContent='Saved as '+name+' in your downloads.'}catch(e){$('dataSub').textContent='This browser blocked the export.'}
+});
+$('impFile').addEventListener('change',async()=>{
+  const f=$('impFile').files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='ChargeTide'||!d.settings)throw 0;
+    localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem('chargetide-bms',d.bms);
+    $('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600);
+  }catch(e){$('dataSub').textContent='That file is not a ChargeTide export.'}
+});
 
 /* ---------- start ---------- */
 showTab(S.tab);all();

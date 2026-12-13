@@ -1,8 +1,23 @@
 # ChargeTide
 
-Version 0.4
+Version 0.6
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 0.6
+
+- Cheapest way to get what I need: suggests when to start charging at home so as much as possible is at your cheap rate, with the cost
+- Electricity tariff settings: cheap-rate hours and prices (set up for Octopus Go, 00:30 to 05:30)
+
+## New in 0.5
+
+- Dongle set-up now searches for the battery module in several ways and saves what works
+- Dongle log and test results are saved, with a Share log button
+- Add a past charge, for charges not started in the app
+- Export and import your data
+- Send live data to A Better Route Planner (ABRP)
+- Read fault codes (read only, nothing is cleared)
+- Gentler reading, so the van is never flooded with requests
 
 ## Screens
 
