@@ -1,40 +1,45 @@
 # ChargeTide
 
-A simple web page for working out electric vehicle charging times.
+Version 0.4
 
-Pick a charger, then use either box:
+A simple web app for electric vehicle charging times, real miles left and live battery data.
 
-- **When will I have enough?** Enter I have (%), I need (%) and plugged in at. Shows the time you will reach that charge.
-- **How much will I have when I leave?** Enter I have (%), plugged in at and leaving at. Shows the charge you will have when you leave.
+## Screens
 
-**Plugged in now** fills both plug-in times with the current time and asks for your current charge.
+**Charge**
 
-Your entries are saved on your own device between visits.
+- Miles left now, from your battery health and your own consumption
+- Pick a charger: granny, home wallbox, public AC or rapid
+- When will I have enough? and How much will I have when I leave?
+- Plugged in now and Unplugged now: it learns your real charging rate for each charger from your own charges
 
-## Chargers
+**Drive**
 
-- **Granny:** 3-pin lead, 10 A by default (2.3 kW)
-- **Home wallbox:** 7.4 kW by default
-- **Public AC:** 22 kW posts by default, limited by the vehicle's own AC limit
-- **Rapid:** 100 kW by default, limited by the vehicle's own rapid limit
+- Miles left from any charge %, with your average, worst and best figures
+- With a dongle connected: real miles left, charge, energy left, miles per kWh now and for the trip, trip miles and speed
+- Tyre pressures, if your vehicle shares them over OBD
 
-Set up for a Vauxhall Vivaro-e Life Long XL (75 kWh battery, 69 kWh usable, 11 kW AC, 100 kW rapid). Every figure can be changed under Settings.
+**Battery** (dongle needed)
 
-## Assumptions
+- Battery health, energy left, hottest and coolest cell temperatures, highest and lowest cell voltages
+- Every cell's voltage and every cell's health on request
 
-- 230 V mains
-- About 12% loss on a granny lead and 10% on other AC chargers
-- On rapid chargers the vehicle averages about 78% of the lower of the charger's rating and its own limit up to 80%, then about a third of that above 80%
-- Estimates only. Cold weather, battery heating and the vehicle's own settings will change real results.
+**Set up**
 
-## Putting it online with GitHub Pages
+- Connect a Bluetooth LE OBD2 dongle and test which readings your vehicle answers
+- Your vehicle's battery, consumption and charging limits, and charger speeds
 
-1. Create a new repository on GitHub and upload these files.
-2. Go to **Settings**, then **Pages**.
-3. Under **Source**, choose **Deploy from a branch**, pick **main** and **/ (root)**, then save.
-4. After a minute or two the page will be live at `https://<your-username>.github.io/<repository-name>/`
+## Dongle
 
-On Android, open that link in Chrome and choose **Add to Home screen** to use it like an app.
+Needs a Bluetooth LE (BLE) OBD2 dongle and Chrome on Android or a computer. iPhones cannot connect to Bluetooth from a web page.
+
+The battery and tyre codes come from the open OBDb database for Stellantis (Peugeot) electric vehicles. They are not confirmed for every model, so use **Test my van** first.
+
+## Estimates
+
+Until it has learned from your own charges, it assumes 230 V, about 12% loss on a granny lead and 10% on other AC chargers, and on rapid chargers about 78% of the lower of the charger's and vehicle's limit up to 80%, then about a third of that above 80%.
+
+Set up for a Vauxhall Vivaro-e Life Long XL (75 kWh, 69 kWh usable, 11 kW AC, 100 kW rapid). Every figure can be changed on the Set up screen.
 
 ## Licence
 
