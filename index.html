@@ -45,7 +45,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 </style>
 <h1>ChargeTide</h1>
 <p id="conn">Dongle not connected</p>
-<p class="note" style="margin:0">Version 0.6</p>
+<p class="note" style="margin:0">Version 0.7</p>
 <nav aria-label="Screens">
   <button type="button" data-t="charge">Charge</button>
   <button type="button" data-t="drive">Drive</button>
@@ -102,49 +102,37 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <button id="pcAdd" type="button">Add this charge</button>
   </details>
 
-  <button id="now" type="button" class="alt">Plugged in now</button>
-  <div id="soc" class="pop hide">
-    <label for="socIn">Now add your current charge (%)</label>
-    <input id="socIn" type="number" inputmode="decimal">
-    <button id="socOk" type="button">Done</button>
-  </div>
-
   <section>
-    <h2>When will I have enough?</h2>
-    <label for="haveA">I have (%)</label>
-    <input id="haveA" type="number" inputmode="decimal" value="30">
+    <h2>Your charge</h2>
+    <label for="have">I have (%)</label>
+    <input id="have" type="number" inputmode="decimal" value="30">
+    <label for="plug">Plugged in at</label>
+    <input id="plug" type="time">
+    <button id="now" type="button" class="alt">Plugged in now</button>
+    <div id="soc" class="pop hide">
+      <label for="socIn">Now add your current charge (%)</label>
+      <input id="socIn" type="number" inputmode="decimal">
+      <button id="socOk" type="button">Done</button>
+    </div>
     <label for="need">I need (%)</label>
     <input id="need" type="number" inputmode="decimal" value="80">
-    <label for="plugA">Plugged in at</label>
-    <input id="plugA" type="time">
-    <button id="goA" type="button">Calculate</button>
-    <p class="ans" id="ansA"></p>
-    <p class="sub" id="subA"></p>
+    <label for="ready">Ready by</label>
+    <input id="ready" type="time" value="07:30">
   </section>
 
   <section>
-    <h2>How much will I have when I leave?</h2>
-    <label for="haveB">I have (%)</label>
-    <input id="haveB" type="number" inputmode="decimal" value="30">
-    <label for="plugB">Plugged in at</label>
-    <input id="plugB" type="time">
-    <label for="dep">Leaving at</label>
-    <input id="dep" type="time" value="07:30">
-    <button id="goB" type="button">Calculate</button>
-    <p class="ans" id="ansB"></p>
-    <p class="sub" id="subB"></p>
+    <h2>Answers</h2>
+    <p class="note" id="aNote"></p>
+    <p class="ans" id="aFull"></p>
+    <p class="ans" id="aNeed"></p>
+    <p class="sub" id="aNeedSub"></p>
+    <p class="ans" id="aReady"></p>
+    <p class="sub" id="aReadySub"></p>
   </section>
 
   <section>
-    <h2>Cheapest way to get what I need</h2>
+    <h2>Cheapest plan</h2>
     <p class="note">For home charging. Uses your cheap-rate hours and prices on the Set up screen.</p>
-    <label for="cHave">I have (%)</label>
-    <input id="cHave" type="number" inputmode="decimal" value="30">
-    <label for="cNeed">I need (%)</label>
-    <input id="cNeed" type="number" inputmode="decimal" value="80">
-    <label for="cLeave">Leaving at</label>
-    <input id="cLeave" type="time" value="07:30">
-    <button id="goC" type="button">Calculate</button>
     <p class="ans" id="ansC"></p>
     <p class="sub" id="subC"></p>
   </section>
@@ -336,18 +324,20 @@ const $=id=>document.getElementById(id);
 const n=id=>parseFloat($(id).value);
 const pos=(id,d)=>n(id)>0?n(id):d;
 const KEY='granny-two-v2';
-const keep=['plugA','plugB','haveA','haveB','need','dep','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cHave','cNeed','cLeave','cFrom','cTo','cP','fP'];
+const keep=['have','need','ready','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cFrom','cTo','cP','fP'];
 const CH=['granny','home','ac','dc'],CHN={granny:'Granny',home:'Home wallbox',ac:'Public AC',dc:'Rapid'};
 let S={chg:'granny',tab:'charge',sessions:{granny:[],home:[],ac:[],dc:[]},pending:null,lt:{mi:0,kwh:0}};
 const tnow=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-$('plugA').value=tnow();$('plugB').value=tnow();
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');keep.forEach(k=>{if(s[k]!=null&&s[k]!=='')$(k).value=s[k]});
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
+  if(s.have==null&&s.haveA!=null)s.have=s.haveA;if(s.ready==null&&(s.dep||s.cLeave))s.ready=s.dep||s.cLeave;
+  if(s.plug&&s.plugAt&&Date.now()-s.plugAt<864e5){$('plug').value=s.plug;S.plugAt=s.plugAt}keep.forEach(k=>{if(s[k]!=null&&s[k]!=='')$(k).value=s[k]});
   if(s.chg)S.chg=s.chg;if(s.tab)S.tab=s.tab;if(s.sessions)S.sessions={...S.sessions,...s.sessions};if(s.pending)S.pending=s.pending;if(s.lt)S.lt=s.lt;S.abrpOn=!!s.abrpOn}catch(e){}
-const save=()=>{try{const o={chg:S.chg,tab:S.tab,sessions:S.sessions,pending:S.pending,lt:S.lt,abrpOn:!!S.abrpOn};keep.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+if(!$('plug').value&&S.pending&&Date.now()-S.pending.t<864e5){const d=new Date(S.pending.t);$('plug').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');S.plugAt=S.pending.t}
+const save=()=>{try{const o={chg:S.chg,tab:S.tab,sessions:S.sessions,pending:S.pending,lt:S.lt,abrpOn:!!S.abrpOn,plug:$('plug').value,plugAt:$('plug').value?S.plugAt||Date.now():null};keep.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mins=t=>{const p=(t||'00:00').split(':').map(Number);return p[0]*60+p[1]};
 const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+(m%60)+' min'};
-const clock=m=>{m=Math.round(m);const day=Math.floor(m/1440);m=m%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(day===1?' tomorrow':day>1?' in '+day+' days':'')};
+const clock=m=>{m=Math.round(m);const day=Math.floor(m/1440);m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(day===1?' tomorrow':day>1?' in '+day+' days':day<0?' yesterday':'')};
 const pc=id=>Math.min(100,Math.max(0,n(id)||0));
 
 /* ---------- battery and consumption ---------- */
@@ -376,20 +366,20 @@ function showChg(){
   const L=learned(S.chg),cnt=S.sessions[S.chg].length,src=L?' Learned from your own '+(cnt>1?cnt+' charges':'charge')+'.':' Estimate until it learns from your charges.';
   $('speed').textContent=(S.chg==='dc'?'About '+Math.round(r1()/4)+'% every 15 min up to 80%, slower after that.':'About '+r1().toFixed(1)+'% an hour.')+src;
 }
-function calcA(){
-  const s=pc('haveA'),need=pc('need');
-  if(need<=s){$('ansA').textContent='You already have '+need+'%';$('subA').textContent='';save();return}
-  const h=hoursTo(s,need);
-  $('ansA').textContent='Ready at '+clock(mins($('plugA').value)+h*60);
-  $('subA').textContent='Takes '+hm(h)+' to go from '+s+'% to '+need+'%. That is about '+Math.round(rangeAt(need,ltMpk()))+' real miles.';
-  save();
-}
-function calcB(){
-  const s=pc('haveB');let h=(mins($('dep').value)-mins($('plugB').value))/60;if(h<=0)h+=24;
-  const end=after(s,h),r15=Math.min(100,dcAvg()*0.25/kwh()*100);
-  $('ansB').textContent='About '+Math.floor(end)+'% when you leave';
-  $('subB').textContent='That is about '+Math.round(rangeAt(end,ltMpk()))+' real miles. '+hm(h)+' on charge, adding '+Math.floor(end-s)+'%.'+(S.chg==='dc'?'':' A 15 min rapid stop adds about '+Math.round(r15)+'% more.');
-  save();
+const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+function plugM(){ // plug-in time in minutes from midnight today; blank means now
+  if(!$('plug').value)return null;let P=mins($('plug').value);if(P-nowM()>720)P-=1440;else if(nowM()-P>720)P+=1440;return P}
+function readyM(P){let R=mins($('ready').value);while(R<=P)R+=1440;return R}
+function calc(){
+  const s=pc('have'),need=pc('need'),Pv=plugM(),P=Pv??nowM(),R=readyM(P);
+  $('aNote').textContent=Pv==null?'No plug-in time yet, so these assume you plug in now.':'From '+s+'%, plugged in at '+clock(P)+'.';
+  $('aFull').textContent=s>=100?'Already full':'Full at '+clock(P+hoursTo(s,100)*60);
+  if(need<=s){$('aNeed').textContent='You already have '+need+'%';$('aNeedSub').textContent=''}
+  else{const h=hoursTo(s,need);$('aNeed').textContent='Reaches '+need+'% at '+clock(P+h*60);$('aNeedSub').textContent='Takes '+hm(h)+'. That is about '+Math.round(rangeAt(need,ltMpk()))+' real miles.'}
+  const h=(R-P)/60,end=after(s,h),r15=Math.min(100,dcAvg()*0.25/kwh()*100);
+  $('aReady').textContent='About '+Math.floor(end)+'% by '+clock(R);
+  $('aReadySub').textContent='That is about '+Math.round(rangeAt(end,ltMpk()))+' real miles. '+hm(h)+' on charge, adding '+Math.floor(end-s)+'%.'+(S.chg==='dc'||end>=need?'':' A 15 min rapid stop adds about '+Math.round(r15)+'% more.');
+  calcC();save();
 }
 function showPend(){
   const p=S.pending;$('pend').classList.toggle('hide',!p);
@@ -415,7 +405,7 @@ $('learned').addEventListener('click',e=>{const c=e.target.dataset&&e.target.dat
 /* ---------- miles left (no dongle) ---------- */
 function showRange(){
   const lt=ltMpk();
-  const p=live.soc??pc('haveB');
+  const p=live.soc??pc('have');
   $('mlNow').textContent=Math.round(live.kwhLeft!=null?live.kwhLeft*Math.min(lt,live.roll??lt):rangeAt(p,lt))+' miles';
   $('mlNowSub').textContent=(live.soc!=null?'From the dongle: '+live.soc.toFixed(0)+'%':'At '+p+'% (your "I have" figure)')+', '+Math.round(health()*100)+'% battery health and '+lt.toFixed(2)+' miles per kWh.';
   const d=pc('dSoc');
@@ -429,22 +419,21 @@ function cheapOverlap(a,b){ // minutes of cheap rate between absolute minutes a 
   for(let d=-1;d<=3;d++){const s=f+d*1440,e=t+d*1440;tot+=Math.max(0,Math.min(b,e)-Math.max(a,s))}return tot}
 const money=p=>'£'+(p/100).toFixed(2);
 function calcC(){
-  if(S.chg==='ac'||S.chg==='dc'){$('ansC').textContent='Pick Granny or Home wallbox';$('subC').textContent='The cheap rate only applies to charging at home.';save();return}
-  const s=pc('cHave'),need=pc('cNeed');
-  if(need<=s){$('ansC').textContent='You already have '+need+'%';$('subC').textContent='';save();return}
-  const d=new Date(),now=d.getHours()*60+d.getMinutes();let L=mins($('cLeave').value);if(L<=now)L+=1440;
+  if(S.chg==='ac'||S.chg==='dc'){$('ansC').textContent='Pick Granny or Home wallbox';$('subC').textContent='The cheap rate only applies to charging at home.';return}
+  const s=pc('have'),need=pc('need');
+  if(need<=s){$('ansC').textContent='You already have '+need+'%';$('subC').textContent='';return}
+  const P=plugM()??nowM(),S0=Math.max(P,nowM()),R=readyM(P);
   const H=Math.round(hoursTo(s,need)*60),kw=wallKw[S.chg](),cp=n('cP')||0,fp=n('fP')||0;
   const cost=(a,len)=>{const c=cheapOverlap(a,a+len);return (c*cp+(len-c)*fp)*kw/60};
-  if(now+H>L){const got=after(s,(L-now)/60);$('ansC').textContent='Plug in now';$('subC').textContent='Even charging straight away, you would only reach about '+Math.floor(got)+'% by '+$('cLeave').value+'. That would cost about '+money(cost(now,L-now))+'.';save();return}
-  let best=null;
-  for(let st=now;st+H<=L;st+=5){const c=cheapOverlap(st,st+H);if(!best||c>best.c)best={st,c}}
-  const full=H-best.c;
-  $('ansC').textContent=(best.st===now?'Start now':'Start charging at '+clock(best.st).replace(' tomorrow',''));
-  const parts=[];if(best.c)parts.push(hm(best.c/60)+' at the cheap rate');if(full)parts.push(hm(full/60)+' at the normal rate');
-  $('subC').textContent='Ready at '+clock(best.st+H)+'. '+parts.join(' and ')+'. About '+money(cost(best.st,H))+(best.st!==now?' (starting now would be about '+money(cost(now,H))+').':'.')+(best.c===H?' All at the cheap rate.':'');
-  save();
+  if(S0+H>R){const got=after(s,Math.max(0,R-S0)/60);$('ansC').textContent='Start straight away';$('subC').textContent='Even starting at '+clock(S0)+', you would only reach about '+Math.floor(got)+'% by '+clock(R)+'. '+(R>S0?'That would cost about '+money(cost(S0,R-S0))+'.':'')+'';return}
+  let best=-1,e=null,l=null;
+  for(let st=S0;st+H<=R;st+=5){const c=cheapOverlap(st,st+H);if(c>best){best=c;e=st;l=st}else if(c===best)l=st}
+  const full=H-best,t=x=>clock(x).replace(' tomorrow','').replace(' yesterday','');
+  $('ansC').textContent=e===l?'Start at '+t(e):e===S0?'Start by '+t(l):'Start between '+t(e)+' and '+t(l);
+  const parts=[];if(best)parts.push(hm(best/60)+' at the cheap rate');if(full)parts.push(hm(full/60)+' at the normal rate');
+  $('subC').textContent=(e===l?'':'Any start in that time costs the same. ')+'Starting at '+t(l)+', you reach '+need+'% at '+clock(l+H)+'. '+parts.join(' and ')+'. About '+money(cost(l,H))+'.'+(best===H?' All at the cheap rate.':'');
 }
-function all(){showChg();calcA();calcB();calcC();showPend();showLearned();showRange()}
+function all(){showChg();calc();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
 function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['charge','drive','battery','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();window.scrollTo(0,0)}
@@ -452,15 +441,13 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 
 /* ---------- charge screen events ---------- */
 document.querySelectorAll('.chg button').forEach(b=>b.addEventListener('click',()=>{S.chg=b.dataset.c;save();all()}));
-$('now').addEventListener('click',()=>{const v=tnow();$('plugA').value=v;$('plugB').value=v;$('soc').classList.remove('hide');$('socIn').value=live.soc!=null?Math.round(live.soc):'';$('socIn').focus();calcA();calcB()});
-$('socOk').addEventListener('click',()=>{const v=$('socIn').value;if(v!==''){$('haveA').value=v;$('haveB').value=v;S.pending={t:Date.now(),soc:parseFloat(v),chg:S.chg};$('learnMsg').textContent=''}$('soc').classList.add('hide');save();all()});
+$('now').addEventListener('click',()=>{$('plug').value=tnow();S.plugAt=Date.now();$('soc').classList.remove('hide');$('socIn').value=live.soc!=null?Math.round(live.soc):'';$('socIn').focus();calc()});
+$('socOk').addEventListener('click',()=>{const v=$('socIn').value;if(v!==''){$('have').value=v;S.pending={t:Date.now(),soc:parseFloat(v),chg:S.chg};$('learnMsg').textContent=''}$('soc').classList.add('hide');save();all()});
 $('unplug').addEventListener('click',()=>{$('unpBox').classList.remove('hide');$('unpIn').value=live.soc!=null?Math.round(live.soc):'';$('unpIn').focus()});
 $('unpOk').addEventListener('click',()=>{const v=parseFloat($('unpIn').value);if(v>=0&&v<=100&&S.pending)learnFrom(v)});
 $('unpCancel').addEventListener('click',()=>{S.pending=null;$('unpBox').classList.add('hide');save();all()});
-$('goA').addEventListener('click',calcA);$('goB').addEventListener('click',calcB);$('goC').addEventListener('click',calcC);
-['cHave','cNeed','cLeave','cFrom','cTo','cP','fP'].forEach(k=>$(k).addEventListener('input',calcC));
-['haveA','need','plugA'].forEach(k=>$(k).addEventListener('input',()=>{calcA();showRange()}));
-['haveB','plugB','dep'].forEach(k=>$(k).addEventListener('input',()=>{calcB();showRange()}));
+$('plug').addEventListener('input',()=>{S.plugAt=Date.now();calc()});
+['have','need','ready','cFrom','cTo','cP','fP'].forEach(k=>$(k).addEventListener('input',()=>{calc();showRange()}));
 ['kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc'].forEach(k=>$(k).addEventListener('input',()=>{save();all()}));
 
 /* ---------- OBD2 over Bluetooth LE ---------- */

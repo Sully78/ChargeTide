@@ -1,8 +1,15 @@
 # ChargeTide
 
-Version 0.6
+Version 0.7
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 0.7
+
+- Charge screen simplified: enter I have, Plugged in at and charger once, then I need and Ready by
+- Answers: when it is full, when it reaches your %, and how much you will have by your ready-by time
+- Plugged in at stays blank until you press Plugged in now or type a time, and clears after 24 hours
+- Cheapest plan never starts before you plug in, and shows Start by or Start between when the cost is the same
 
 ## New in 0.6
 
