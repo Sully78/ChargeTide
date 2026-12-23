@@ -1,8 +1,17 @@
 # ChargeTide
 
-Version 1.1.1
+Version 1.2
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.2
+
+- Miles per kWh counting fixed: long gaps between reads are left out completely, so the figure no longer drops when the screen is off. The spoiled long-term average is reset once
+- Miles left now uses your last 30 miles (once 10 miles have been read), otherwise your long-term average
+- Your efficiency on the Trip page: last 30 miles, today, last 7 days, last 30 days, last 12 months, month by month, and recent trips
+- Trips end by themselves when the van has been off for 5 minutes. In the background, ChargeTide then saves the trip and stops reading until you open it again
+- Android app: the phone's own background timer now drives the reading every 2 seconds, and GPS uses the phone's own location service, so both keep going with the screen off
+- Keep screen on switch on the Drive page
 
 ## New in 1.1.1
 

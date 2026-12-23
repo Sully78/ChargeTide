@@ -107,9 +107,32 @@
     async stop() { fgOn = false; FG.stopForegroundService().catch(() => {}); }
   };
 
+  /* GPS: use the phone's own location service, which keeps working with the screen off */
+  const GEO = reg('Geolocation');
+  try {
+    const watches = {};let n = 0;
+    const geo = {
+      watchPosition(ok, err) {
+        const id = ++n;
+        (async () => {
+          try { const p = await GEO.checkPermissions(); if (p.location !== 'granted') await GEO.requestPermissions({ permissions: ['location'] }); } catch (e) {}
+          try { watches[id] = await GEO.watchPosition({ enableHighAccuracy: true, interval: 1000, minimumUpdateInterval: 1000, timeout: 20000 }, (pos, e) => { if (pos) ok(pos); else if (e && err) err(e); }); }
+          catch (e) { if (err) err(e); }
+        })();
+        return id;
+      },
+      clearWatch(id) { if (watches[id]) { GEO.clearWatch({ id: watches[id] }).catch(() => {}); delete watches[id]; } },
+      getCurrentPosition(ok, err) { GEO.getCurrentPosition({ enableHighAccuracy: true }).then(ok, e => err && err(e)); }
+    };
+    Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true, writable: true });
+  } catch (e) { window.CT_geoErr = String(e); }
+
   /* Android Auto: pass the live figures to the car screen */
   const CAR = reg('CarData');
   window.CT_car = {
+    // the phone's own timer drives reading every 2 seconds, so it keeps pace with the screen off
+    tick(on) { try { CAR.tick({ on: !!on }).catch(() => {}); } catch (e) {} },
+    keepScreen(on) { try { CAR.keepScreen({ on: !!on }).catch(() => {}); } catch (e) {} },
     status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
     data(d) {
       const kw = d.kw;
