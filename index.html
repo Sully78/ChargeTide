@@ -35,23 +35,26 @@ button.small{min-height:44px;font-size:16px;width:auto;padding:0 14px;margin-top
 </style>
 </head>
 <body>
-<div id="gpsSpd" class="hide" aria-live="off" style="position:fixed;top:8px;right:8px;z-index:50;background:var(--teal);color:#fff;border-radius:12px;padding:4px 10px;font-weight:700;font-size:22px;line-height:1.1;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)"><span id="gpsMph">0</span><small style="display:block;font-size:11px;font-weight:400">mph GPS</small></div>
 <main>
 
 <style>
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;padding:8px 0}
+#gpsSpd{background:var(--teal);color:#fff;border-radius:12px;padding:4px 8px;font-weight:700;font-size:22px;line-height:1.1;text-align:center;min-width:56px}
+#gpsSpd small{display:block;font-size:11px;font-weight:400}
+#gpsSpd.hide{display:none}
 nav button{margin:0;min-height:48px;font-size:16px;background:var(--box);color:var(--ink);border:2px solid var(--line)}
 nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
 #conn{font-size:14px;color:var(--mute);margin:0}
 </style>
 <h1>ChargeTide</h1>
 <p id="conn">Dongle not connected</p>
-<p class="note" style="margin:0" id="verLine">Version 1.0</p>
+<p class="note" style="margin:0" id="verLine">Version 1.0.2</p>
 <nav aria-label="Screens">
   <button type="button" data-t="charge">Charge</button>
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery">Battery</button>
   <button type="button" data-t="setup">Set up</button>
+  <div id="gpsSpd" class="hide" aria-live="off"><span id="gpsMph">0</span><small>mph GPS</small></div>
 </nav>
 
 <!-- CHARGE -->
@@ -158,6 +161,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <div class="tiles">
       <div><span>Charge</span><b id="lvSoc">–</b></div>
       <div><span>Energy left</span><b id="lvKwh">–</b></div>
+      <div><span>Battery</span><b id="lvDir">–</b></div>
       <div><span>Now</span><b id="lvInst">–</b></div>
       <div><span>This trip</span><b id="lvTrip">–</b></div>
       <div><span>Trip miles</span><b id="lvMi">–</b></div>
@@ -270,6 +274,9 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <button id="expBtn" type="button" class="ghost">Export my data</button>
     <label for="impFile" style="margin-top:16px">Import a ChargeTide file</label>
     <input id="impFile" type="file" accept=".json,application/json">
+    <label for="impText" style="margin-top:16px">Or paste the exported text</label>
+    <textarea id="impText" rows="4" spellcheck="false" style="width:100%;font:inherit;font-size:14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px"></textarea>
+    <button id="impPaste" type="button" class="ghost">Import pasted text</button>
     <p class="sub" id="dataSub" style="margin-top:10px"></p>
   </section>
 
@@ -460,7 +467,7 @@ let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catc
 let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
 function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
 showLog();
-const VER='1.0';if(window.CT_NATIVE)$('verLine').textContent='Version 1.0 (Android app)';
+const VER='1.0.2';if(window.CT_NATIVE)$('verLine').textContent='Version 1.0.2 (Android app)';
 const logText=()=>'ChargeTide '+VER+' dongle log\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -647,15 +654,23 @@ $('abrpOn').checked=!!S.abrpOn;
 $('abrpOn').addEventListener('change',()=>{S.abrpOn=$('abrpOn').checked;save();$('abrpSub').textContent=S.abrpOn?'Will send every 15 seconds while the dongle is connected.':'Off.'});
 $('abrpTok').addEventListener('input',save);
 let abrpLast=0;
+let abrpN=0,abrpWhy='';
+function abrpSkip(w){if(w!==abrpWhy){abrpWhy=w;if(w)log('ABRP not sending: '+w)}}
 function abrpSend(){
-  const tok=$('abrpTok').value.trim();if(!S.abrpOn||!tok||live.soc==null)return;
+  const tok=$('abrpTok').value.trim();
+  if(!S.abrpOn)return abrpSkip('Send to ABRP is not ticked');if(!tok)return abrpSkip('no ABRP token');if(live.soc==null)return abrpSkip('no charge reading from the van yet');
+  abrpSkip('');
   const now=Date.now();if(now-abrpLast<15000)return;abrpLast=now;
   const t={utc:Math.round(now/1000),soc:+live.soc.toFixed(1)};
-  if(live.soh!=null)t.soh=+live.soh.toFixed(1);if(live.spd!=null)t.speed=Math.round(live.spd);
+  if(live.soh!=null)t.soh=+live.soh.toFixed(1);if(live.spd!=null&&isFinite(live.spd))t.speed=Math.round(live.spd);
   if(live.volt!=null)t.voltage=+live.volt.toFixed(1);if(live.amp!=null)t.current=+live.amp.toFixed(1);
-  if(live.volt!=null&&live.amp!=null){t.power=+(live.volt*live.amp/1000).toFixed(2);t.is_charging=(live.spd||0)<1&&t.power*(T.pSum<0?-1:1)<-0.5?1:0}
+  if(live.volt!=null&&live.amp!=null){t.power=+(live.volt*live.amp/1000).toFixed(2);t.is_charging=(live.spd||0)<2&&t.power<-0.5?1:0}
   const url='https://api.iternio.com/1/tlm/send?api_key=32b2162f-9599-4647-8139-66e9f9528370&token='+encodeURIComponent(tok)+'&tlm='+encodeURIComponent(JSON.stringify(t));
-  fetch(url,{mode:'no-cors'}).then(()=>{$('abrpSub').textContent='Last sent to ABRP at '+tnow()+'. ABRP does not confirm receipt, so check the ABRP app shows your live charge.'}).catch(()=>{$('abrpSub').textContent='Could not reach ABRP at '+tnow()+'. Check your signal.'});
+  const n=++abrpN,show=n<=3||n%4===0;
+  const done=(ok,msg)=>{$('abrpSub').textContent=ok?'Last sent to ABRP at '+tnow()+'. '+msg:'ABRP send failed at '+tnow()+'. '+msg;if(show||!ok)log('ABRP '+(ok?'sent':'failed')+' ('+t.soc+'%): '+msg)};
+  const H=window.capacitorExports&&window.capacitorExports.CapacitorHttp;
+  if(window.CT_NATIVE&&H){H.get({url}).then(r=>{const body=typeof r.data==='string'?r.data:JSON.stringify(r.data);done(r.status===200&&/ok/i.test(body),'ABRP replied '+r.status+' '+String(body).slice(0,80))}).catch(e=>{log('ABRP direct send unavailable ('+(e&&e.message||e)+'), using the web method');fetch(url,{mode:'no-cors'}).then(()=>done(true,'sent the web way, ABRP does not confirm receipt.')).catch(e2=>done(false,'Check your signal. '+(e2&&e2.message||'')))})}
+  else fetch(url,{mode:'no-cors'}).then(()=>done(true,'ABRP does not confirm receipt, so check the ABRP app shows your live charge.')).catch(e=>done(false,'Check your signal. '+(e&&e.message||'')));
 }
 
 /* live loop */
@@ -680,7 +695,7 @@ async function loop(){
   }
 }
 async function drivePoll(){
-  const soc=ok(await R.soc(),0,100);if(soc!=null)live.soc=soc;
+  const soc=ok(await R.soc(),0,100);if(soc!=null){live.soc=soc;const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}}
   let k=ok(await R.kwh(),0,kwhNew()*1.1);
   if(k!=null&&live.soc!=null){const exp=live.soc/100*kwh();if(Math.abs(k-exp)>exp*0.3+3)k=null}
   live.kwhLeft=k??(live.soc!=null?live.soc/100*kwh():null);
@@ -699,7 +714,7 @@ async function drivePoll(){
     const back=T.samples.find(s=>s.mi>=T.mi-20)||T.samples[0];const dm=T.mi-back.mi,dk=back.kwh-live.kwhLeft;
     live.roll=dm>=2&&dk>0.1?dm/dk:null;
   }
-  let inst=null;if(live.volt!=null&&live.amp!=null&&spd!=null&&spd>5){const raw=live.volt*live.amp/1000;T.pSum+=raw;const kw=raw*(T.pSum<0?-1:1);inst=kw>0.5?(spd*0.621371)/kw:(kw<-0.5?'Regen':null)}
+  let inst=null;if(live.volt!=null&&live.amp!=null&&spd!=null&&spd>5){const kw=live.volt*live.amp/1000;inst=kw>0.5?(spd*0.621371)/kw:(kw<-0.5?'Regen':null)}
   if(tyresOk&&now-T.lastTyre>60000){T.lastTyre=now;const ty=await tyres();if(ty)showTyres(ty);else tyresOk=false}
   if(now-T.lastSave>30000){T.lastSave=now;save()}
   abrpSend();
@@ -714,6 +729,7 @@ function liveUI(spd,inst){
     $('lvSub').textContent='Using '+use.toFixed(2)+' miles per kWh, the lower of your last stretch and your average.';
     const to10=(k-0.1*kwh())*use;$('lvWarn').textContent=live.soc<=25?'At this rate you will reach 10% in about '+Math.max(0,Math.round(to10))+' miles.':'';
     $('lvSoc').textContent=live.soc.toFixed(0)+'%';$('lvKwh').textContent=k.toFixed(1)+' kWh';
+    {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;$('lvDir').textContent=kw==null?'–':kw<-0.5?((spd||0)>2?'Regen ':'Charging ')+Math.abs(kw).toFixed(1)+' kW':kw>0.5?'Using '+kw.toFixed(1)+' kW':'Idle'}
     $('lvInst').textContent=inst==null?'–':inst==='Regen'?'Regen':inst.toFixed(1)+' mi/kWh';
     const tk=T.startKwh!=null?T.startKwh-k:0;$('lvTrip').textContent=T.mi>=1&&tk>0.2?(T.mi/tk).toFixed(1)+' mi/kWh':'–';
     $('lvMi').textContent=T.mi.toFixed(1);$('lvSpd').textContent=spd!=null?Math.round(spd*0.621371)+' mph':'–';
@@ -730,6 +746,7 @@ async function batteryPoll(){
   $('bTmax').textContent=tx_!=null?tx_+' °C':'–';$('bTmin').textContent=tn!=null?tn+' °C':'–';$('bTavg').textContent=ta!=null?ta+' °C':'–';$('bTdif').textContent=td!=null?td+' °C':'–';
   const vx=ok(await R.vmax(),2500,4500),vn=ok(await R.vmin(),2500,4500),hi=await R.nhi(),lo=await R.nlo();
   $('bVmax').textContent=vx!=null?(vx/1000).toFixed(3)+' V'+(hi?' (#'+hi+')':''):'–';$('bVmin').textContent=vn!=null?(vn/1000).toFixed(3)+' V'+(lo?' (#'+lo+')':''):'–';
+  abrpSend();
   $('bVdif').textContent=vx!=null&&vn!=null?Math.round(vx-vn)+' mV':'–';
 }
 function showCells(list,unit,fmt,div){
@@ -756,6 +773,8 @@ $('expBtn').addEventListener('click',async()=>{
   try{const f=new File([text],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ChargeTide data'});$('dataSub').textContent='Shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('dataSub').textContent='Saved as '+name+' in your downloads.'}catch(e){$('dataSub').textContent='This browser blocked the export.'}
 });
+function importText(t){try{const d=JSON.parse(t);if(d.app!=='ChargeTide'||!d.settings)throw 0;localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem('chargetide-bms',d.bms);$('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600)}catch(e){$('dataSub').textContent='That text is not a ChargeTide export. Paste the whole export, starting with { and ending with }.'}}
+$('impPaste').addEventListener('click',()=>importText($('impText').value.trim()));
 $('impFile').addEventListener('change',async()=>{
   const f=$('impFile').files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=='ChargeTide'||!d.settings)throw 0;
