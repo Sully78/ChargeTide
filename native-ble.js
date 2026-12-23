@@ -6,8 +6,10 @@
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   window.CT_NATIVE = true;
 
-  const BLE = C.registerPlugin('BluetoothLe');
-  const FG = C.registerPlugin('ForegroundService');
+  const reg = (window.capacitorExports && window.capacitorExports.registerPlugin) || C.registerPlugin;
+  if (!reg) { window.CT_btErr = 'Capacitor core missing'; return; }
+  const BLE = reg('BluetoothLe');
+  const FG = reg('ForegroundService');
   let ready = false;
   async function init() {
     if (!ready) { await BLE.initialize({ androidNeverForLocation: false }); ready = true; }
@@ -103,5 +105,20 @@
     },
     async update(body) { if (fgOn) FG.updateForegroundService({ id: 1, title: 'ChargeTide', body, smallIcon: 'ic_stat_chargetide', silent: true, buttons: [{ id: 1, title: 'Stop' }] }).catch(() => {}); },
     async stop() { if (fgOn) { fgOn = false; FG.stopForegroundService().catch(() => {}); } }
+  };
+
+  /* Android Auto: pass the live figures to the car screen */
+  const CAR = reg('CarData');
+  window.CT_car = {
+    status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
+    data(d) {
+      const kw = d.kw;
+      const power = kw == null ? '–' : kw < -0.5 ? ((d.spd || 0) > 3 ? 'Regen ' : 'Charging ') + Math.abs(kw).toFixed(1) + ' kW' : kw > 0.5 ? 'Using ' + kw.toFixed(1) + ' kW' : 'Idle';
+      try { CAR.data({
+        soc: d.soc == null ? '–' : d.soc.toFixed(0) + '%',
+        miles: d.miles == null ? '–' : d.miles + ' miles',
+        power, speed: d.spd == null ? '–' : Math.round(d.spd / 1.609) + ' mph'
+      }).catch(() => {}); } catch (e) {}
+    }
   };
 })();

@@ -1,8 +1,18 @@
 # ChargeTide
 
-Version 1.0
+Version 1.1
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.1
+
+- Five pages: Drive (speed, miles left, battery, power), Battery (health, cells, voltage, current, fault history), Trip, Charge and Set up
+- Works upright and sideways
+- Status light at the top: green Connected, amber Connecting, grey Not connected, red Failed or Fault
+- New fault codes make the status bar flash until tapped, show in the notification and stay in the fault history
+- Trip page: distance, miles per kWh, energy used, regen, charged and parked, time moving, coasting and stopped, top and average speed, climb and descent
+- Black and gold icon
+- Android app: simple Android Auto screen with status, miles left, battery and power
 
 ## New in 1.0
 
