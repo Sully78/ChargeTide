@@ -104,7 +104,7 @@
       } catch (e) { return 'Could not start background reading: ' + (e && e.message || e); }
     },
     async update(body) { if (fgOn) FG.updateForegroundService({ id: 1, title: 'ChargeTide', body, smallIcon: 'ic_stat_chargetide', silent: true, buttons: [{ id: 1, title: 'Stop' }] }).catch(() => {}); },
-    async stop() { if (fgOn) { fgOn = false; FG.stopForegroundService().catch(() => {}); } }
+    async stop() { fgOn = false; FG.stopForegroundService().catch(() => {}); }
   };
 
   /* Android Auto: pass the live figures to the car screen */

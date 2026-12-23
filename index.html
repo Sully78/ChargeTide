@@ -54,7 +54,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.1</p>
+<p class="note" style="margin:0" id="verLine">Version 1.1.1</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery">Battery</button>
@@ -218,6 +218,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
       <div><span>Energy left</span><b id="bKwh">–</b></div>
       <div><span>Voltage</span><b id="bVolt">–</b></div>
       <div><span>Current</span><b id="bAmp">–</b></div>
+      <div><span>12 V battery</span><b id="b12">–</b></div>
       <div><span>Hottest</span><b id="bTmax">–</b></div>
       <div><span>Coolest</span><b id="bTmin">–</b></div>
       <div><span>Average temp</span><b id="bTavg">–</b></div>
@@ -226,6 +227,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
       <div><span>Lowest cell</span><b id="bVmin">–</b></div>
       <div><span>Cell spread</span><b id="bVdif">–</b></div>
     </div>
+    <p class="sub" id="b12Sub"></p>
     <button id="readCells" type="button" class="ghost">Read every cell's voltage</button>
     <button id="readSoh" type="button" class="ghost">Read every cell's health</button>
     <p class="sub" id="cellSub" style="margin-top:10px"></p>
@@ -509,7 +511,7 @@ let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catc
 let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
 function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
 showLog();
-const VER='1.1';if(window.CT_NATIVE)$('verLine').textContent='Version 1.1 (Android app)';
+const VER='1.1.1';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' dongle log\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -583,7 +585,9 @@ async function connect(auto){
 function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
 function stopDongle(){userStop=true;clearTimeout(retryT);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
 $('btConnect').addEventListener('click',()=>{if(connected&&dev)stopDongle();else connect(false)});
-if(window.CT_bg)CT_bg.onStop(stopDongle);
+let stopT=0;function stopFromNote(){const n=Date.now();if(n-stopT<3000)return;stopT=n;log('Stop tapped on the notification');stopDongle()}
+window.CT_stopNow=stopFromNote;
+if(window.CT_bg)CT_bg.onStop(stopFromNote);
 if(window.CT_NATIVE){$('btNote').textContent='Connect once and the app remembers your dongle. It reconnects by itself when you open the app or the van wakes up, and keeps reading with the screen off. Tap Stop on the notification to end it.';$('screenNote').classList.add('hide')}
 else if(!navigator.bluetooth)$('btNote').textContent+=' This browser does not offer Bluetooth.';
 
@@ -660,6 +664,7 @@ async function runTest(){
   const L=$('testList');L.innerHTML='';const row=(name,val)=>{L.insertAdjacentHTML('beforeend','<li><span>'+esc(name)+'</span><b>'+esc(val)+'</b></li>')};
   $('btStatus').textContent='Testing. This takes about a minute. Keep the app open.';log('--- Test my van ---');
   const z=await send('ATI');row('Dongle answers',z&&!/\?/.test(z)?'Yes':'No reply');
+  const v12=await read12();row('12 V battery',v12!=null?v12.toFixed(1)+' V':'No reply');
   await route(ROUTES.obd);const o=await send('0100',5000);row('Van answers basic OBD',parse(o,'4100')?'Yes':'No reply');
   const found=await findBms();row('Battery module',found?'Found ('+found+')':'Not found');
   if(found){
@@ -847,9 +852,20 @@ function liveUI(spd,inst){
   showTrip();showRange();
 }
 function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x.toFixed(1)+' bar':'–';$('tFL').textContent=f(t.FL);$('tFR').textContent=f(t.FR);$('tRL').textContent=f(t.RL);$('tRR').textContent=f(t.RR);$('tyreSub').textContent='Read from the van at '+tnow()+'.'}
+/* ---------- 12 V battery: read at the OBD socket, which is fed from the 12 V battery ---------- */
+async function read12(){const r=await send('ATRV',1500);const m=r&&r.match(/(\d{1,2}\.\d)\s*V/i);const v=m?parseFloat(m[1]):null;return v!=null&&v>5&&v<17?v:null}
+function show12(v){
+  if(v==null){$('b12').textContent='–';$('b12Sub').textContent='';return}
+  const st=v>=13.2?'Being charged by the van':v>=12.4?'Healthy':v>=12.2?'Getting low':v>=11.8?'Low: the 12 V battery may be weak':'Very low: get the 12 V battery tested';
+  $('b12').textContent=v.toFixed(1)+' V';
+  $('b12Sub').textContent='12 V battery: '+st+'. Read at the OBD socket, so it can be about 0.1 to 0.2 V below the battery itself. With the van off and resting, 12.4 V or more is healthy; with it on, about 13.5 to 14.5 V means it is charging.';
+  $('b12Sub').className='sub'+(v<12.2?' warn':'');
+  if(v<12.2&&!T.low12){T.low12=true;log('12 V battery low: '+v.toFixed(1)+' V')}else if(v>=12.4)T.low12=false;
+}
 async function batteryPoll(){
   $('batNo').classList.add('hide');$('batBox').classList.remove('hide');
   const now=Date.now();
+  if(now-(T.last12||0)>60000){T.last12=now;show12(await read12())}
   if(now-T.lastBat>60000){T.lastBat=now;const s=ok(await R.soh(),50,110);if(s!=null){$('bSoh').textContent=s.toFixed(1)+'%';$('soh').value=s.toFixed(1);save()}}
   const k=ok(await R.kwh(),0,kwhNew()*1.1);if(k!=null)$('bKwh').textContent=k.toFixed(1)+' kWh';
   const tx_=ok(await R.tmax(),-30,70),tn=ok(await R.tmin(),-30,70),ta=ok(await R.tavg(),-30,70),td=ok(await R.tdif(),0,40);

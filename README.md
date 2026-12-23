@@ -1,8 +1,13 @@
 # ChargeTide
 
-Version 1.1
+Version 1.1.1
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.1.1
+
+- Stop on the notification now always stops reading and removes the notification
+- 12 V battery voltage on the Battery page and in Test my van, read at the OBD socket, with a plain-English health guide
 
 ## New in 1.1
 
