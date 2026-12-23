@@ -1,8 +1,12 @@
 # ChargeTide
 
-Version 0.8
+Version 0.9
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 0.9
+
+- Fault codes from the battery module now show only real faults (failing now, confirmed or pending). Checks the module lists as not finished are counted but not shown as faults
 
 ## New in 0.8
 

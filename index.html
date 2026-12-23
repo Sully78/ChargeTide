@@ -45,7 +45,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 </style>
 <h1>ChargeTide</h1>
 <p id="conn">Dongle not connected</p>
-<p class="note" style="margin:0">Version 0.8</p>
+<p class="note" style="margin:0">Version 0.9</p>
 <nav aria-label="Screens">
   <button type="button" data-t="charge">Charge</button>
   <button type="button" data-t="drive">Drive</button>
@@ -458,7 +458,7 @@ let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catc
 let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
 function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
 showLog();
-const VER='0.8';
+const VER='0.9';
 const logText=()=>'ChargeTide '+VER+' dongle log\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -606,13 +606,16 @@ async function runTest(){
 const dtcName=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+b.toString(16).toUpperCase().padStart(2,'0');
 $('dtcRead').addEventListener('click',()=>{if(!connected){$('dtcSub').textContent='Connect the dongle first.';return}exclusive(readDtc)});
 async function readDtc(){
-  $('dtcSub').textContent='Reading...';const L=$('dtcList');L.innerHTML='';const out=[];
+  $('dtcSub').textContent='Reading...';const L=$('dtcList');L.innerHTML='';const out=[];let notDone=0;
   await route(ROUTES.obd);const b=parse(await send('03',5000),'43');
   if(b&&b.length){const n=b[0];for(let k=0,i=1;k<n&&i+1<b.length;k++,i+=2){if(b[i]||b[i+1])out.push(['Standard',dtcName(b[i],b[i+1])])}}
   if(bmsRoute){await route(ROUTES[bmsRoute]);const u=parse(await send('1902FF',5000),'5902');
-    if(u){for(let i=1;i+3<u.length;i+=4){const code=dtcName(u[i],u[i+1])+'-'+u[i+2].toString(16).toUpperCase().padStart(2,'0');if(u[i]||u[i+1]||u[i+2])out.push(['Battery module',code+((u[i+3]&1)?' (active now)':' (stored)')])}}}
+    if(u){for(let i=1;i+3<u.length;i+=4){const st=u[i+3];if(!(u[i]||u[i+1]||u[i+2]))continue;
+      if(!(st&0x0D)){notDone++;continue}
+      const code=dtcName(u[i],u[i+1])+'-'+u[i+2].toString(16).toUpperCase().padStart(2,'0');
+      out.push(['Battery module',code+((st&1)?' (failing now)':(st&8)?' (confirmed, not failing now)':' (pending)')])}}}
   L.innerHTML=out.map(([w,c])=>'<li><span>'+esc(w)+'</span><b>'+esc(c)+'</b></li>').join('');
-  $('dtcSub').textContent=out.length?out.length+' code'+(out.length>1?'s':'')+' found. Search the code online or ask a garage. Vauxhall-only codes may have no public meaning.':'No fault codes reported.';
+  $('dtcSub').textContent=(out.length?out.length+' code'+(out.length>1?'s':'')+' found. Search the code online or ask a garage. Vauxhall-only codes may have no public meaning.':'No fault codes reported.')+(notDone?' '+notDone+' other checks are listed as not finished yet. Those are not faults, so they are not shown.':'');
 }
 
 /* ABRP */
