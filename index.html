@@ -35,6 +35,7 @@ button.small{min-height:44px;font-size:16px;width:auto;padding:0 14px;margin-top
 </style>
 </head>
 <body>
+<div id="gpsSpd" class="hide" aria-live="off" style="position:fixed;top:8px;right:8px;z-index:50;background:var(--teal);color:#fff;border-radius:12px;padding:4px 10px;font-weight:700;font-size:22px;line-height:1.1;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)"><span id="gpsMph">0</span><small style="display:block;font-size:11px;font-weight:400">mph GPS</small></div>
 <main>
 
 <style>
@@ -522,7 +523,7 @@ async function connect(auto){
     await send('ATI');
     $('btStatus').textContent='Connected to '+(dev.name||'dongle')+'. Tap Test my van the first time.';
     $('conn').textContent='Dongle connected';$('btConnect').textContent='Disconnect dongle';$('btTest').classList.remove('hide');
-    wake();if(noObdSpeed)gps();
+    wake();gps();
     if(window.CT_bg){const m=await CT_bg.start();log(m||'Background reading on');if(m)$('btStatus').textContent+=' '+m}
     connecting=false;loop();
   }catch(e){connecting=false;
@@ -667,7 +668,10 @@ document.addEventListener('visibilitychange',()=>{
   if(connected&&!window.CT_NATIVE){wake();if(hiddenAt){const m=Math.round((Date.now()-hiddenAt)/60000);log('Back on screen after '+m+' min. Reading paused while off screen.');T.last=null;T.prevKwh=null;if(m>=1)$('btStatus').textContent='ChargeTide was off screen for '+m+' min, so nothing was read then. Android pauses web apps when the screen is off or another app is open.'}}
   hiddenAt=null});
 let gpsId=null,gpsPrev=null;
-function gps(){if(gpsId!=null||!navigator.geolocation)return;gpsId=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(c.speed!=null&&c.accuracy<50)T.gpsSpd=c.speed*3.6;else if(gpsPrev&&c.accuracy<50){const dt=(p.timestamp-gpsPrev.t)/3600000;if(dt>0){const R0=6371,toR=Math.PI/180,dLat=(c.latitude-gpsPrev.la)*toR,dLon=(c.longitude-gpsPrev.lo)*toR,a=Math.sin(dLat/2)**2+Math.cos(gpsPrev.la*toR)*Math.cos(c.latitude*toR)*Math.sin(dLon/2)**2;T.gpsSpd=2*R0*Math.asin(Math.sqrt(a))/dt}}gpsPrev={t:p.timestamp,la:c.latitude,lo:c.longitude}},()=>{},{enableHighAccuracy:true})}
+let gpsSeen=0;
+function showGpsSpeed(c){if(c.speed==null||isNaN(c.speed))return;gpsSeen=Date.now();$('gpsMph').textContent=Math.round(Math.max(0,c.speed)*2.23694);$('gpsSpd').classList.remove('hide')}
+setInterval(()=>{if(Date.now()-gpsSeen>10000)$('gpsSpd').classList.add('hide')},3000);
+function gps(){if(gpsId!=null||!navigator.geolocation)return;gpsId=navigator.geolocation.watchPosition(p=>{const c=p.coords;showGpsSpeed(c);if(c.speed!=null&&c.accuracy<50)T.gpsSpd=c.speed*3.6;else if(gpsPrev&&c.accuracy<50){const dt=(p.timestamp-gpsPrev.t)/3600000;if(dt>0){const R0=6371,toR=Math.PI/180,dLat=(c.latitude-gpsPrev.la)*toR,dLon=(c.longitude-gpsPrev.lo)*toR,a=Math.sin(dLat/2)**2+Math.cos(gpsPrev.la*toR)*Math.cos(c.latitude*toR)*Math.sin(dLon/2)**2;T.gpsSpd=2*R0*Math.asin(Math.sqrt(a))/dt}}gpsPrev={t:p.timestamp,la:c.latitude,lo:c.longitude}},()=>{},{enableHighAccuracy:true})}
 async function loop(){
   // gentle polling: a handful of requests, then a rest
   while(connected){
