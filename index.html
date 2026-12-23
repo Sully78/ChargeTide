@@ -45,7 +45,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 </style>
 <h1>ChargeTide</h1>
 <p id="conn">Dongle not connected</p>
-<p class="note" style="margin:0">Version 0.9</p>
+<p class="note" style="margin:0" id="verLine">Version 1.0</p>
 <nav aria-label="Screens">
   <button type="button" data-t="charge">Charge</button>
   <button type="button" data-t="drive">Drive</button>
@@ -231,7 +231,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
   <section>
     <h2>OBD2 dongle</h2>
     <p class="note" id="btNote">Needs a Bluetooth LE (BLE) dongle and Chrome on Android or a computer. iPhones can't connect from a web page.</p>
-    <p class="note">Keep ChargeTide on screen while driving. Android pauses web apps when the screen goes off or another app is in front. While the dongle is connected, ChargeTide keeps the screen on.</p>
+    <p class="note" id="screenNote">Keep ChargeTide on screen while driving. Android pauses web apps when the screen goes off or another app is in front. While the dongle is connected, ChargeTide keeps the screen on.</p>
     <button id="btConnect" type="button">Connect dongle</button>
     <button id="btTest" type="button" class="ghost hide">Test my van</button>
     <p class="sub" id="btStatus" style="margin-top:10px"></p>
@@ -319,6 +319,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
 </div>
 
 </main>
+<script src="native-ble.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -458,7 +459,7 @@ let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catc
 let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
 function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
 showLog();
-const VER='0.9';
+const VER='1.0';if(window.CT_NATIVE)$('verLine').textContent='Version 1.0 (Android app)';
 const logText=()=>'ChargeTide '+VER+' dongle log\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -486,13 +487,28 @@ async function pickChars(srv){
     if(nc&&wc){log('Using '+s.uuid.slice(0,8)+' notify '+nc.uuid.slice(0,8)+' write '+wc.uuid.slice(0,8));return [nc,wc]}}
   return [null,null];
 }
-async function connect(){
-  if(!navigator.bluetooth){$('btStatus').textContent='This browser cannot use Bluetooth. Use Chrome on Android or a computer.';return}
+const DEVKEY='chargetide-dev';let userStop=false,retryT=null,connecting=false;
+function savedDev(){try{return JSON.parse(localStorage.getItem(DEVKEY)||'null')}catch(e){return null}}
+function retryLater(){clearTimeout(retryT);if(userStop||connected||!window.CT_NATIVE||!savedDev())return;retryT=setTimeout(()=>connect(true),10000)}
+async function connect(auto){
+  if(!navigator.bluetooth){if(!auto)$('btStatus').textContent='This browser cannot use Bluetooth. Use Chrome on Android or a computer.';return}
+  if(connecting||connected)return;connecting=true;
   try{
-    $('btStatus').textContent='Choose your dongle from the list. Vgate dongles usually show as IOS-Vlink or similar.';
-    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[...PREF,0xfff0,0xffe0,0x18f0,0xffb0]});
-    dev.addEventListener('gattserverdisconnected',onGone);
-    log('Chosen: '+(dev.name||'(no name)'));
+    if(auto){
+      const sd=savedDev();if(!sd){connecting=false;return}
+      if(navigator.bluetooth.savedDevice)dev=await navigator.bluetooth.savedDevice(sd.id,sd.name);
+      else if(navigator.bluetooth.getDevices){const l=await navigator.bluetooth.getDevices();dev=l.find(d=>d.id===sd.id)||l.find(d=>d.name&&d.name===sd.name)||null}
+      else dev=null;
+      if(!dev){connecting=false;return}
+      $('btStatus').textContent='Reconnecting to '+(sd.name||'your dongle')+'...';log('Reconnecting to '+(sd.name||'saved dongle'));
+    }else{
+      $('btStatus').textContent='Choose your dongle from the list. Vgate dongles usually show as IOS-Vlink or similar.';
+      dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[...PREF,0xfff0,0xffe0,0x18f0,0xffb0]});
+      try{localStorage.setItem(DEVKEY,JSON.stringify({id:dev.id,name:dev.name||''}))}catch(e){}
+      log('Chosen: '+(dev.name||'(no name)'));
+    }
+    userStop=false;
+    if(!dev._ct){dev._ct=1;dev.addEventListener('gattserverdisconnected',onGone)}
     $('btStatus').textContent='Connecting to '+(dev.name||'dongle')+'...';
     const srv=await dev.gatt.connect();
     [rx,tx]=await pickChars(srv);
@@ -506,12 +522,19 @@ async function connect(){
     await send('ATI');
     $('btStatus').textContent='Connected to '+(dev.name||'dongle')+'. Tap Test my van the first time.';
     $('conn').textContent='Dongle connected';$('btConnect').textContent='Disconnect dongle';$('btTest').classList.remove('hide');
-    wake();if(noObdSpeed)gps();loop();
-  }catch(e){$('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
+    wake();if(noObdSpeed)gps();
+    if(window.CT_bg){const m=await CT_bg.start();log(m||'Background reading on');if(m)$('btStatus').textContent+=' '+m}
+    connecting=false;loop();
+  }catch(e){connecting=false;
+    if(auto){log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
+    $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
 }
-function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);$('conn').textContent='Dongle not connected';$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent='Dongle disconnected.';liveUI();log('Disconnected')}
-$('btConnect').addEventListener('click',()=>{if(connected&&dev){dev.gatt.disconnect()}else connect()});
-if(!navigator.bluetooth)$('btNote').textContent+=' This browser does not offer Bluetooth.';
+function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);$('conn').textContent='Dongle not connected';$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
+function stopDongle(){userStop=true;clearTimeout(retryT);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
+$('btConnect').addEventListener('click',()=>{if(connected&&dev)stopDongle();else connect(false)});
+if(window.CT_bg)CT_bg.onStop(stopDongle);
+if(window.CT_NATIVE){$('btNote').textContent='Connect once and the app remembers your dongle. It reconnects by itself when you open the app or the van wakes up, and keeps reading with the screen off. Tap Stop on the notification to end it.';$('screenNote').classList.add('hide')}
+else if(!navigator.bluetooth)$('btNote').textContent+=' This browser does not offer Bluetooth.';
 
 function parse(t,prefix){
   if(!t)return null;const u=t.toUpperCase();if(/NO DATA|ERROR|\?|STOPPED|UNABLE|BUS/.test(u))return null;
@@ -577,7 +600,7 @@ async function tyres(){
   if(good(c))return{FL:c[0],FR:c[1],RL:c[2],RR:c[3]};
   return null;
 }
-let tyresOk=true;
+let tyresOk=true;try{tyresOk=localStorage.getItem('chargetide-notyres')!=='1'}catch(e){}
 
 /* test my van */
 let testing=false;
@@ -595,7 +618,7 @@ async function runTest(){
     const s=ok(await R.soh(),50,110);if(s!=null){$('soh').value=s.toFixed(1);save();all()}
   }
   let spd=null;try{spd=ok(await R.speed(),0,250)}catch(e){}row('Speed',spd!=null?spd+' km/h':'No reply (phone GPS will be used)');noObdSpeed=spd==null;try{localStorage.setItem('chargetide-nospeed',noObdSpeed?'1':'0')}catch(e){}if(noObdSpeed)gps();
-  const ty=await tyres();tyresOk=!!ty;row('Tyre pressures',ty?'Found':'Not found');if(ty)showTyres(ty);
+  const ty=await tyres();tyresOk=!!ty;try{localStorage.setItem('chargetide-notyres',ty?'0':'1')}catch(e){}row('Tyre pressures',ty?'Found':'Not found');if(ty)showTyres(ty);
   const when=new Date().toLocaleString('en-GB');$('testWhen').textContent='Last test: '+when;
   try{localStorage.setItem(TESTKEY,JSON.stringify({when,html:L.innerHTML}))}catch(e){}
   $('btStatus').textContent=found?'Test finished. Anything marked No reply could not be read on your van yet.':'Test finished. The battery module did not answer. Please share the dongle log with me.';
@@ -641,14 +664,14 @@ let wl=null;async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await 
 let hiddenAt=null;
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
-  if(connected){wake();if(hiddenAt){const m=Math.round((Date.now()-hiddenAt)/60000);log('Back on screen after '+m+' min. Reading paused while off screen.');T.last=null;T.prevKwh=null;if(m>=1)$('btStatus').textContent='ChargeTide was off screen for '+m+' min, so nothing was read then. Android pauses web apps when the screen is off or another app is open.'}}
+  if(connected&&!window.CT_NATIVE){wake();if(hiddenAt){const m=Math.round((Date.now()-hiddenAt)/60000);log('Back on screen after '+m+' min. Reading paused while off screen.');T.last=null;T.prevKwh=null;if(m>=1)$('btStatus').textContent='ChargeTide was off screen for '+m+' min, so nothing was read then. Android pauses web apps when the screen is off or another app is open.'}}
   hiddenAt=null});
 let gpsId=null,gpsPrev=null;
 function gps(){if(gpsId!=null||!navigator.geolocation)return;gpsId=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(c.speed!=null&&c.accuracy<50)T.gpsSpd=c.speed*3.6;else if(gpsPrev&&c.accuracy<50){const dt=(p.timestamp-gpsPrev.t)/3600000;if(dt>0){const R0=6371,toR=Math.PI/180,dLat=(c.latitude-gpsPrev.la)*toR,dLon=(c.longitude-gpsPrev.lo)*toR,a=Math.sin(dLat/2)**2+Math.cos(gpsPrev.la*toR)*Math.cos(c.latitude*toR)*Math.sin(dLon/2)**2;T.gpsSpd=2*R0*Math.asin(Math.sqrt(a))/dt}}gpsPrev={t:p.timestamp,la:c.latitude,lo:c.longitude}},()=>{},{enableHighAccuracy:true})}
 async function loop(){
   // gentle polling: a handful of requests, then a rest
   while(connected){
-    if(!testing&&document.visibilityState==='visible'){try{await exclusive(()=>S.tab==='battery'?batteryPoll():drivePoll())}catch(e){log('Loop error: '+(e&&e.message||e))}}
+    if(!testing&&(window.CT_NATIVE||document.visibilityState==='visible')){try{await exclusive(()=>S.tab==='battery'?batteryPoll():drivePoll())}catch(e){log('Loop error: '+(e&&e.message||e))}}
     await new Promise(r=>setTimeout(r,S.tab==='battery'?5000:2000));
   }
 }
@@ -677,6 +700,7 @@ async function drivePoll(){
   if(now-T.lastSave>30000){T.lastSave=now;save()}
   abrpSend();
   liveUI(spd,inst);
+  if(window.CT_bg&&live.soc!=null&&live.kwhLeft!=null)CT_bg.update(live.soc.toFixed(0)+'%, about '+Math.round(live.kwhLeft*Math.min(ltMpk(),live.roll??ltMpk()))+' miles left');
 }
 function liveUI(spd,inst){
   const on=connected&&live.soc!=null;$('liveBox').classList.toggle('hide',!on);
@@ -738,6 +762,7 @@ $('impFile').addEventListener('change',async()=>{
 
 /* ---------- start ---------- */
 showTab(S.tab);all();
+if(savedDev())setTimeout(()=>connect(true),800);
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>

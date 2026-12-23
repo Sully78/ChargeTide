@@ -1,0 +1,107 @@
+/* ChargeTide: native Bluetooth and background reading for the Android app.
+   On the web this file does nothing. In the Android app it gives the page the
+   same Bluetooth calls Chrome offers, using the app's own Bluetooth instead. */
+(function () {
+  const C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  window.CT_NATIVE = true;
+
+  const BLE = C.registerPlugin('BluetoothLe');
+  const FG = C.registerPlugin('ForegroundService');
+  let ready = false;
+  async function init() {
+    if (!ready) { await BLE.initialize({ androidNeverForLocation: false }); ready = true; }
+  }
+  const full = u => typeof u === 'number'
+    ? '0000' + u.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb'
+    : String(u).toLowerCase();
+  const toView = h => {
+    h = String(h || '').replace(/[^0-9a-f]/gi, '');
+    const b = new Uint8Array(h.length >> 1);
+    for (let i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16);
+    return new DataView(b.buffer);
+  };
+  const toHex = d => Array.from(d instanceof Uint8Array ? d : new Uint8Array(d.buffer || d), x => x.toString(16).padStart(2, '0')).join('');
+
+  function makeChar(deviceId, service, c) {
+    const uuid = full(c.uuid), handlers = [];
+    const ch = {
+      uuid, properties: c.properties || {}, value: null,
+      addEventListener(t, f) { if (t === 'characteristicvaluechanged') handlers.push(f); },
+      async startNotifications() {
+        await BLE.addListener('notification|' + deviceId + '|' + service + '|' + uuid, e => {
+          ch.value = toView(e && e.value);
+          handlers.forEach(f => f({ target: ch }));
+        });
+        await BLE.startNotifications({ deviceId, service, characteristic: uuid });
+      },
+      writeValue: d => BLE.write({ deviceId, service, characteristic: uuid, value: toHex(d) }),
+      writeValueWithoutResponse: d => BLE.writeWithoutResponse({ deviceId, service, characteristic: uuid, value: toHex(d) })
+    };
+    return ch;
+  }
+
+  function makeDevice(deviceId, name) {
+    const ev = {};
+    const dev = {
+      id: deviceId, name,
+      addEventListener(t, f) { (ev[t] = ev[t] || []).push(f); },
+      gatt: {
+        connected: false,
+        async connect() {
+          await init();
+          await BLE.addListener('disconnected|' + deviceId, () => {
+            dev.gatt.connected = false;
+            (ev.gattserverdisconnected || []).forEach(f => f({ target: dev }));
+          });
+          await BLE.connect({ deviceId, timeout: 15000 });
+          dev.gatt.connected = true;
+          return {
+            async getPrimaryServices() {
+              const r = await BLE.getServices({ deviceId });
+              return (r.services || []).map(s => {
+                const su = full(s.uuid);
+                return { uuid: su, async getCharacteristics() { return (s.characteristics || []).map(c => makeChar(deviceId, su, c)); } };
+              });
+            }
+          };
+        },
+        disconnect() { BLE.disconnect({ deviceId }).catch(() => {}); }
+      }
+    };
+    return dev;
+  }
+
+  const nativeBt = {
+    async requestDevice(o) {
+      await init();
+      const r = await BLE.requestDevice({ optionalServices: ((o && o.optionalServices) || []).map(full), displayMode: 'list' });
+      return makeDevice(r.deviceId, r.name);
+    },
+    // the app can reconnect to a dongle it has used before without the picker
+    async savedDevice(id, name) { await init(); return makeDevice(id, name); }
+  };
+  try { Object.defineProperty(navigator, 'bluetooth', { value: nativeBt, configurable: true, writable: true }); }
+  catch (e) { window.CT_btErr = String(e); }
+
+  /* background reading: a small notification keeps the app running */
+  let fgOn = false, stopHandler = null;
+  FG.addListener('notificationTapped', () => { FG.moveToForeground().catch(() => {}); }).catch(() => {});
+  FG.addListener('buttonClicked', () => { if (stopHandler) stopHandler(); }).catch(() => {});
+  window.CT_bg = {
+    onStop(f) { stopHandler = f; },
+    async start() {
+      if (fgOn) return '';
+      try { const p = await FG.checkPermissions(); if (p.display !== 'granted') await FG.requestPermissions(); } catch (e) {}
+      try {
+        await FG.startForegroundService({
+          id: 1, title: 'ChargeTide', body: 'Reading your van', smallIcon: 'ic_stat_chargetide',
+          serviceType: 8, silent: true, buttons: [{ id: 1, title: 'Stop' }]
+        });
+        fgOn = true; return '';
+      } catch (e) { return 'Could not start background reading: ' + (e && e.message || e); }
+    },
+    async update(body) { if (fgOn) FG.updateForegroundService({ id: 1, title: 'ChargeTide', body, smallIcon: 'ic_stat_chargetide', silent: true, buttons: [{ id: 1, title: 'Stop' }] }).catch(() => {}); },
+    async stop() { if (fgOn) { fgOn = false; FG.stopForegroundService().catch(() => {}); } }
+  };
+})();

@@ -1,8 +1,14 @@
 # ChargeTide
 
-Version 0.9
+Version 1.0
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.0
+
+- Android app (APK) built from the same page: remembers the dongle, reconnects by itself, keeps reading with the screen off (with a notification and a Stop button)
+- Web version tries to reconnect to a remembered dongle where Chrome allows it
+- Skips the tyre pressure check after a test shows the van does not give tyre pressures
 
 ## New in 0.9
 
