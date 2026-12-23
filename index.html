@@ -49,17 +49,18 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 .st-ok .dot{background:#2ea043}.st-wait .dot{background:#e0a100}.st-bad .dot{background:#d1242f}
 .st-bad{border-color:#d1242f}
 .st-new{animation:ctflash 1s steps(1) infinite}
+body.ice .evonly{display:none!important}body:not(.ice) .iceonly{display:none!important}
 @keyframes ctflash{50%{background:#d1242f;color:#fff}}
 @media (prefers-reduced-motion:reduce){.st-new{animation:none;border-width:4px}}
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.2</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
-  <button type="button" data-t="battery">Battery</button>
+  <button type="button" data-t="battery" id="navBat">Battery</button>
   <button type="button" data-t="trip">Trip</button>
-  <button type="button" data-t="charge">Charge</button>
+  <button type="button" data-t="charge" class="evonly">Charge</button>
   <button type="button" data-t="setup">Set up</button>
 </nav>
 
@@ -116,6 +117,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <h2>Your charge</h2>
     <label for="have">I have (%)</label>
     <input id="have" type="number" inputmode="decimal" value="30">
+    <p class="note" id="haveSub" style="margin:4px 0 0"></p>
     <label for="plug">Plugged in at</label>
     <input id="plug" type="time">
     <button id="now" type="button" class="alt">Plugged in now</button>
@@ -138,6 +140,13 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <p class="sub" id="aNeedSub"></p>
     <p class="ans" id="aReady"></p>
     <p class="sub" id="aReadySub"></p>
+  </section>
+
+  <section>
+    <h2>Charging log</h2>
+    <p class="note">Logged by itself while ChargeTide is connected during a charge. Home and granny costs use your tariff on Set up. For public chargers, tap Add cost.</p>
+    <p class="sub" id="chSum"></p>
+    <ul class="chk" id="chList"></ul>
   </section>
 
   <section>
@@ -170,8 +179,8 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <div class="bigtiles">
       <div><span>Speed (GPS)</span><b><span id="gpsMph">–</span><small> mph</small></b></div>
       <div><span>Miles left</span><b id="lvMiles">–</b></div>
-      <div><span>Battery</span><b id="lvSoc">–</b></div>
-      <div><span>Power</span><b id="lvDir" class="sm">–</b></div>
+      <div><span id="lbSoc">Battery</span><b id="lvSoc">–</b></div>
+      <div><span id="lbDir">Power</span><b id="lvDir" class="sm">–</b></div>
     </div>
     <p class="sub" id="lvSub" style="margin-top:10px"></p>
     <p class="warn" id="lvWarn"></p>
@@ -190,7 +199,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <p class="sub" id="tyreSub" style="margin-top:8px"></p>
   </section>
 
-  <section>
+  <section class="evonly">
     <h2>Miles left from a charge %</h2>
     <p class="note">Works without the dongle. Uses your battery health and your own consumption.</p>
     <label for="dSoc">Charge (%)</label>
@@ -213,30 +222,36 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <p class="sub">Connect your dongle on the Set up screen to see live battery data.</p>
   </section>
   <section id="batBox" class="hide">
-    <h2>Battery</h2>
+    <h2 id="batH">Battery</h2>
     <div class="tiles">
-      <div><span>Health</span><b id="bSoh">–</b></div>
-      <div><span>Energy left</span><b id="bKwh">–</b></div>
-      <div><span>Voltage</span><b id="bVolt">–</b></div>
-      <div><span>Current</span><b id="bAmp">–</b></div>
+      <div class="evonly"><span>Health</span><b id="bSoh">–</b></div>
+      <div class="evonly"><span>Energy left</span><b id="bKwh">–</b></div>
+      <div class="evonly"><span>Voltage</span><b id="bVolt">–</b></div>
+      <div class="evonly"><span>Current</span><b id="bAmp">–</b></div>
       <div><span>12 V battery</span><b id="b12">–</b></div>
-      <div><span>Hottest</span><b id="bTmax">–</b></div>
-      <div><span>Coolest</span><b id="bTmin">–</b></div>
-      <div><span>Average temp</span><b id="bTavg">–</b></div>
-      <div><span>Temp spread</span><b id="bTdif">–</b></div>
-      <div><span>Highest cell</span><b id="bVmax">–</b></div>
-      <div><span>Lowest cell</span><b id="bVmin">–</b></div>
-      <div><span>Cell spread</span><b id="bVdif">–</b></div>
+      <div class="iceonly"><span>Coolant</span><b id="eCool">–</b></div>
+      <div class="iceonly"><span>Engine revs</span><b id="eRpm">–</b></div>
+      <div class="iceonly"><span>Fuel level</span><b id="eFuel">–</b></div>
+      <div class="iceonly"><span>Fuel use</span><b id="eLph">–</b></div>
+      <div class="evonly"><span>Hottest</span><b id="bTmax">–</b></div>
+      <div class="evonly"><span>Coolest</span><b id="bTmin">–</b></div>
+      <div class="evonly"><span>Average temp</span><b id="bTavg">–</b></div>
+      <div class="evonly"><span>Temp spread</span><b id="bTdif">–</b></div>
+      <div class="evonly"><span>Highest cell</span><b id="bVmax">–</b></div>
+      <div class="evonly"><span>Lowest cell</span><b id="bVmin">–</b></div>
+      <div class="evonly"><span>Cell spread</span><b id="bVdif">–</b></div>
     </div>
     <p class="sub" id="b12Sub"></p>
-    <button id="readCells" type="button" class="ghost">Read every cell's voltage</button>
-    <button id="readSoh" type="button" class="ghost">Read every cell's health</button>
+    <p class="note" id="v12Avg" style="margin-top:8px"></p>
+    <ul class="chk" id="v12Log"></ul>
+    <button id="readCells" type="button" class="ghost evonly">Read every cell's voltage</button>
+    <button id="readSoh" type="button" class="ghost evonly">Read every cell's health</button>
     <p class="sub" id="cellSub" style="margin-top:10px"></p>
     <div class="cells" id="cells"></div>
   </section>
   <section id="faultBox">
     <h2>Fault codes</h2>
-    <p class="note">Checked each time the dongle connects. Read only: ChargeTide never clears codes from the van.</p>
+    <p class="note">Checked each time the dongle connects. Read only: ChargeTide never clears codes from the vehicle.</p>
     <ul class="chk" id="faultList"></ul>
     <p class="sub" id="faultSub"></p>
   </section>
@@ -249,12 +264,13 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
     <p class="note" id="trStart"></p>
     <div class="tiles">
       <div><span>Distance</span><b id="trMi">–</b></div>
-      <div><span>Miles per kWh</span><b id="trMpk">–</b></div>
-      <div><span>Now</span><b id="lvInst">–</b></div>
-      <div><span>Energy used</span><b id="trUsed">–</b></div>
-      <div><span>Regenerated</span><b id="trRegen">–</b></div>
-      <div><span>Used while parked</span><b id="trPark">–</b></div>
-      <div><span>Charged</span><b id="trChg">–</b></div>
+      <div><span id="lbTrMpk">Miles per kWh</span><b id="trMpk">–</b></div>
+      <div class="evonly"><span>Now</span><b id="lvInst">–</b></div>
+      <div class="iceonly"><span>Fuel used</span><b id="trFuel">–</b></div>
+      <div class="evonly"><span>Energy used</span><b id="trUsed">–</b></div>
+      <div class="evonly"><span>Regenerated</span><b id="trRegen">–</b></div>
+      <div class="evonly"><span>Used while parked</span><b id="trPark">–</b></div>
+      <div class="evonly"><span>Charged</span><b id="trChg">–</b></div>
       <div><span>Driving time</span><b id="trMove">–</b></div>
       <div><span>Coasting time</span><b id="trCoast">–</b></div>
       <div><span>Stopped time</span><b id="trStop">–</b></div>
@@ -263,17 +279,24 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
       <div><span>Climb</span><b id="trUp">–</b></div>
       <div><span>Descent</span><b id="trDown">–</b></div>
     </div>
+    <button id="trGrm" type="button" class="alt" aria-pressed="false">This trip: personal (tap to change)</button>
     <button id="trNew" type="button" class="ghost">Start a new trip</button>
-    <p class="note" style="margin-top:10px">Speed, distance, climb and descent come from the phone's GPS. Energy figures come from the van's battery current.</p>
+    <p class="note" style="margin-top:10px">Speed, distance, climb and descent come from the phone's GPS. Energy figures come from the vehicle's battery current.</p>
+  </section>
+  <section id="grmBox">
+    <h2>GRm trips</h2>
+    <p class="note">Mark a trip as GRm with the button above, or on any trip in the list below.</p>
+    <ul class="chk" id="grmList"></ul>
+    <p class="note" id="grmNote"></p>
   </section>
   <section id="effBox">
     <h2>Your efficiency</h2>
-    <p class="note">Miles per kWh from your own driving. Only driving while ChargeTide is reading the van is counted.</p>
+    <p class="note">Miles per kWh from your own driving. Only driving while ChargeTide is reading the vehicle is counted.</p>
     <ul class="chk" id="effList"></ul>
     <h2 style="margin-top:18px">Month by month</h2>
     <ul class="chk" id="effMonths"></ul>
     <h2 style="margin-top:18px">Recent trips</h2>
-    <p class="note">A trip ends when the van has been off for 5 minutes.</p>
+    <p class="note">A trip ends when the vehicle has been off for 5 minutes.</p>
     <ul class="chk" id="tripList"></ul>
   </section>
 </div>
@@ -289,11 +312,34 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
 </style>
 <div id="t-setup" class="hide">
   <section>
+    <h2>Your vehicle</h2>
+    <p class="sub">Now: <b id="vehNow"></b></p>
+    <label for="vehSel">Vehicle</label>
+    <select id="vehSel" style="width:100%;min-height:48px;font:inherit;font-size:17px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px"></select>
+    <p class="note" style="margin-top:8px">ChargeTide picks this by itself from the vehicle's ID (VIN) or the dongle when it can. Each vehicle keeps its own trips, charges and settings. Profiles other than the Vivaro-e are not tested on a real vehicle yet.</p>
+  </section>
+
+  <section class="iceonly">
+    <h2>Your car</h2>
+    <label for="tank">Fuel tank (litres)</label>
+    <input id="tank" type="number" inputmode="decimal" value="50">
+    <label for="mpg">Your average (mpg), a starting guess until 10 miles have been read</label>
+    <input id="mpg" type="number" inputmode="decimal" value="40">
+    <label for="fuelP">Fuel price (p per litre), for GRm trip costs</label>
+    <input id="fuelP" type="number" inputmode="decimal">
+  </section>
+
+  <section>
+    <h2>Alerts</h2>
+    <label><input id="alertsOn" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Alert me when the charge reaches "I need", at the "Ready by" time while charging, and when the battery or fuel gets low (20% and 10% battery, 15% and 8% fuel)</label>
+  </section>
+
+  <section>
     <h2>OBD2 dongle</h2>
     <p class="note" id="btNote">Needs a Bluetooth LE (BLE) dongle and Chrome on Android or a computer. iPhones can't connect from a web page.</p>
     <p class="note" id="screenNote">Keep ChargeTide on screen while driving. Android pauses web apps when the screen goes off or another app is in front. While the dongle is connected, ChargeTide keeps the screen on.</p>
     <button id="btConnect" type="button">Connect dongle</button>
-    <button id="btTest" type="button" class="ghost hide">Test my van</button>
+    <button id="btTest" type="button" class="ghost hide">Test my vehicle</button>
     <p class="sub" id="btStatus" style="margin-top:10px"></p>
     <p class="note" id="testWhen" style="margin:8px 0 0"></p>
     <ul class="chk" id="testList"></ul>
@@ -314,7 +360,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <ul class="chk" id="dtcList"></ul>
   </section>
 
-  <section>
+  <section class="evonly">
     <h2>Send live data to ABRP</h2>
     <p class="note">While the dongle is connected, ChargeTide can pass your charge, health, speed and power to A Better Route Planner, so ABRP doesn't need the dongle. In ABRP, open your vehicle's live data settings, choose the Generic option and copy the token.</p>
     <label for="abrpTok">ABRP token</label>
@@ -327,6 +373,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <h2>Your data</h2>
     <p class="note">Save everything (settings, learned charges, saved log) to a file, or load it on another phone or browser.</p>
     <button id="expBtn" type="button" class="ghost">Export my data</button>
+    <button id="csvBtn" type="button" class="ghost">Export trips, charges and efficiency (spreadsheet)</button>
     <label for="impFile" style="margin-top:16px">Import a ChargeTide file</label>
     <input id="impFile" type="file" accept=".json,application/json">
     <label for="impText" style="margin-top:16px">Or paste the exported text</label>
@@ -335,8 +382,8 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <p class="sub" id="dataSub" style="margin-top:10px"></p>
   </section>
 
-  <section>
-    <h2>Your van</h2>
+  <section class="evonly">
+    <h2>Battery and range</h2>
     <label for="kwh">Usable battery when new (kWh)</label>
     <input id="kwh" type="number" inputmode="decimal" value="69">
     <label for="soh">Battery health (%)</label>
@@ -354,7 +401,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <input id="vdc" type="number" inputmode="decimal" value="100">
   </section>
 
-  <section>
+  <section class="evonly">
     <h2>Electricity tariff</h2>
     <label for="cFrom">Cheap rate starts</label>
     <input id="cFrom" type="time" value="00:30">
@@ -366,7 +413,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <input id="fP" type="number" inputmode="decimal" value="33.33">
   </section>
 
-  <section>
+  <section class="evonly">
     <h2>Chargers</h2>
     <label for="amps">Granny lead amps</label>
     <input id="amps" type="number" inputmode="decimal" value="10">
@@ -377,7 +424,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <label for="rkw">Rapid charger (kW)</label>
     <input id="rkw" type="number" inputmode="decimal" value="100">
     <div class="learned" id="learned"></div>
-    <p class="note" style="margin-top:12px">Until it has learned from your own charges, it estimates: 230 V, about 12% loss on a granny lead and 10% on other AC chargers, and on rapid chargers about 78% of the lower of the charger's and van's limit up to 80%, then about a third of that.</p>
+    <p class="note" style="margin-top:12px">Until it has learned from your own charges, it estimates: 230 V, about 12% loss on a granny lead and 10% on other AC chargers, and on rapid chargers about 78% of the lower of the charger's and vehicle's limit up to 80%, then about a third of that.</p>
   </section>
 </div>
 
@@ -388,8 +435,20 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
 const $=id=>document.getElementById(id);
 const n=id=>parseFloat($(id).value);
 const pos=(id,d)=>n(id)>0?n(id):d;
-const KEY='granny-two-v2';
-const keep=['have','need','ready','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cFrom','cTo','cP','fP'];
+/* ---------- vehicle profiles ---------- */
+const VEHKEY='chargetide-veh';
+const PROF={
+  vivaro:{name:'Vauxhall Vivaro-e (or another Stellantis EV)',ev:true},
+  ioniq5:{name:'Hyundai Ioniq 5',ev:true,set:{kwh:74,avg:3.2,worst:2.5,best:4,vac:11,vdc:220}},
+  qashqai:{name:'Nissan Qashqai 1.6 petrol, 2007 to 2013',ev:false,set:{tank:65,mpg:38}},
+  other:{name:'Other petrol car (standard OBD only)',ev:false,set:{tank:50,mpg:40}}};
+let VEH='vivaro';try{const v=localStorage.getItem(VEHKEY);if(PROF[v])VEH=v}catch(e){}
+const VP=PROF[VEH],EV=!!VP.ev;
+const VK=k=>VEH==='vivaro'?k:k+'@'+VEH; // each vehicle keeps its own data
+document.body.classList.toggle('ice',!EV);
+const KEY=VK('granny-two-v2');
+const keep=['have','need','ready','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cFrom','cTo','cP','fP','tank','mpg','fuelP'];
+try{if(!localStorage.getItem(KEY)&&VP.set)for(const [k,v] of Object.entries(VP.set))$(k).value=v}catch(e){}
 const CH=['granny','home','ac','dc'],CHN={granny:'Granny',home:'Home wallbox',ac:'Public AC',dc:'Rapid'};
 let S={chg:'granny',tab:'charge',sessions:{granny:[],home:[],ac:[],dc:[]},pending:null,lt:{mi:0,kwh:0}};
 const tnow=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -409,7 +468,7 @@ const pc=id=>Math.min(100,Math.max(0,n(id)||0));
 const kwhNew=()=>pos('kwh',69);
 const health=()=>Math.min(100,pos('soh',100))/100;
 const kwh=()=>kwhNew()*health(); // usable energy today
-const avgMpk=()=>pos('avg',2.3);
+const avgMpk=()=>EV?pos('avg',2.3):pos('mpg',40)/4.54609; // petrol cars work in miles per litre inside the app
 if(S.ltFix!==2){S.lt={mi:0,kwh:0};S.ltFix=2;setTimeout(()=>{save();log('Learned average reset (1.2 counting fix)')},0)}
 // miles per kWh to use: your last 30 miles when there is enough, otherwise your long-term average
 const useMpk=()=>live.roll??ltMpk();
@@ -504,7 +563,7 @@ function calcC(){
 function all(){showChg();calc();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
-function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}window.scrollTo(0,0)}
+function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log()}catch(e){}window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t)));
 
 /* ---------- charge screen events ---------- */
@@ -516,16 +575,17 @@ $('unpOk').addEventListener('click',()=>{const v=parseFloat($('unpIn').value);if
 $('unpCancel').addEventListener('click',()=>{S.pending=null;$('unpBox').classList.add('hide');save();all()});
 $('plug').addEventListener('input',()=>{S.plugAt=Date.now();calc()});
 ['have','need','ready','cFrom','cTo','cP','fP'].forEach(k=>$(k).addEventListener('input',()=>{calc();showRange()}));
+$('have').addEventListener('input',()=>{try{localStorage.setItem(VK('chargetide-haveat'),String(Date.now()))}catch(e){}$('haveSub').textContent='Your own figure.'});
 ['kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc'].forEach(k=>$(k).addEventListener('input',()=>{save();all()}));
 
 /* ---------- OBD2 over Bluetooth LE ---------- */
-const live={soc:null,kwhLeft:null,roll:null,soh:null,volt:null,amp:null,spd:null};
-const LOGKEY='chargetide-log',TESTKEY='chargetide-test';
+const live={soc:null,kwhLeft:null,roll:null,soh:null,volt:null,amp:null,spd:null,rpm:null,cool:null,lph:null,fuelPct:null};
+const LOGKEY='chargetide-log',TESTKEY=VK('chargetide-test');
 let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
 let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
 function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
 showLog();
-const VER='1.2';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.3';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' dongle log\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -555,11 +615,11 @@ async function pickChars(srv){
 }
 const DEVKEY='chargetide-dev';let userStop=false,retryT=null,connecting=false;
 function savedDev(){try{return JSON.parse(localStorage.getItem(DEVKEY)||'null')}catch(e){return null}}
-let retryAt=0,goneAt=0,parked=false;
+let retryAt=0,goneAt=0,parked=false,connStart=0,connTry=0;
 function retryLater(){clearTimeout(retryT);retryAt=0;if(userStop||parked||connected||!window.CT_NATIVE||!savedDev())return;if(!goneAt)goneAt=Date.now();retryAt=Date.now()+10000;if(window.CT_car&&CT_car.tick)CT_car.tick(true);retryT=setTimeout(()=>{if(!connected&&!connecting){retryAt=0;connect(true)}},10000)}
 async function connect(auto){
   if(!navigator.bluetooth){if(!auto)$('btStatus').textContent='This browser cannot use Bluetooth. Use Chrome on Android or a computer.';return}
-  if(connecting||connected)return;connecting=true;setStat();
+  if(connecting||connected)return;connecting=true;connStart=Date.now();const myTry=++connTry;if(auto&&!goneAt)goneAt=Date.now();setStat();
   try{
     if(auto){
       const sd=savedDev();if(!sd){connecting=false;return}
@@ -578,6 +638,7 @@ async function connect(auto){
     if(!dev._ct){dev._ct=1;dev.addEventListener('gattserverdisconnected',onGone)}
     $('btStatus').textContent='Connecting to '+(dev.name||'dongle')+'...';
     const srv=await dev.gatt.connect();
+    if(myTry!==connTry){try{dev.gatt.disconnect()}catch(e){}return} // this attempt was given up on
     [rx,tx]=await pickChars(srv);
     if(!rx){$('btStatus').textContent='Connected, but this dongle has no serial link I recognise. Share the dongle log with me.';log('No serial link found');return}
     rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
@@ -587,24 +648,26 @@ async function connect(auto){
     if(!z){log('No answer to ATZ: link may be wrong');$('btStatus').textContent='The dongle is not answering. Share the dongle log with me.'}
     for(const c of ['ATE0','ATL0','ATS0','ATH0','ATAT1','ATST96','ATSP6'])await send(c);
     await send('ATI');
+    if(await detectVehicle())return;
     let tested=false;try{tested=!!localStorage.getItem(TESTKEY)}catch(e){}
-    $('btStatus').textContent='Connected to '+(dev.name||'dongle')+'.'+(tested?'':' Tap Test my van the first time.');
+    $('btStatus').textContent='Connected to '+(dev.name||'dongle')+'.'+(tested?'':' Tap Test my vehicle the first time.');
     connFail='';$('btConnect').textContent='Disconnect dongle';$('btTest').classList.remove('hide');
-    if(TR.lastT&&Date.now()-TR.lastT>300000)endTrip('van was off for 5 minutes or more');
+    T.connAt=Date.now();T.lastAnswer=0;
+    if(TR.lastT&&Date.now()-TR.lastT>300000)endTrip('vehicle was off for 5 minutes or more');
     goneAt=0;parked=false;retryAt=0;keepScreen();gps();
     if(window.CT_bg){const m=await CT_bg.start();log(m||'Background reading on');if(m)$('btStatus').textContent+=' '+m}
-    connecting=false;setStat();exclusive(checkFaults);if(window.CT_car&&CT_car.tick)CT_car.tick(true);loop();
+    connecting=false;setStat();exclusive(startCheck12);exclusive(checkFaults);if(window.CT_car&&CT_car.tick)CT_car.tick(true);loop();
   }catch(e){connecting=false;if(!auto)connFail=e&&e.name==='NotFoundError'?'':'Could not connect';setStat();
     if(auto){log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
     $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
 }
-function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
+function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
 function stopDongle(){userStop=true;clearTimeout(retryT);retryAt=0;goneAt=0;if(window.CT_car&&CT_car.tick)CT_car.tick(false);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
 $('btConnect').addEventListener('click',()=>{if(connected&&dev)stopDongle();else connect(false)});
 let stopT=0;function stopFromNote(){const n=Date.now();if(n-stopT<3000)return;stopT=n;log('Stop tapped on the notification');stopDongle()}
 window.CT_stopNow=stopFromNote;
 if(window.CT_bg)CT_bg.onStop(stopFromNote);
-if(window.CT_NATIVE){$('btNote').textContent='Connect once and the app remembers your dongle. It reconnects by itself when you open the app or the van wakes up, and keeps reading with the screen off. Tap Stop on the notification to end it.';$('screenNote').classList.add('hide')}
+if(window.CT_NATIVE){$('btNote').textContent='Connect once and the app remembers your dongle. It reconnects by itself when you open the app or the vehicle wakes up, and keeps reading with the screen off. Tap Stop on the notification to end it.';$('screenNote').classList.add('hide')}
 else if(!navigator.bluetooth)$('btNote').textContent+=' This browser does not offer Bluetooth.';
 
 function parse(t,prefix){
@@ -635,11 +698,12 @@ const ROUTES={
   b29:{key:'b29',p:'7',cp:'18',h:'DA44F1',r:'18DAF144',fc:'18DA44F1'},
   b29b:{key:'b29b',p:'7',cp:'18',h:'DAC0F1',r:'18DAF1C0',fc:'18DAC0F1'},
   obd:{key:'obd',p:'6',h:'7DF',r:null},
+  h7e4:{key:'h7e4',p:'6',h:'7E4',r:'7EC',fc:'7E4'},
 };
-let bmsRoute=null;try{bmsRoute=localStorage.getItem('chargetide-bms')||null}catch(e){}
+let bmsRoute=null;try{bmsRoute=localStorage.getItem(VK('chargetide-bms'))||null}catch(e){}
 async function req(c,did){await route(c);return parse(await send('22'+did),'62'+did)}
 const bms=did=>req(ROUTES[bmsRoute||'b11'],did);
-const R={
+const R_ST={
   soc:async()=>dec(await bms('D410'),{len:16,div:512}),
   kwh:async()=>dec(await bms('D865'),{len:16,div:64}),
   volt:async()=>dec(await bms('D815'),{len:16,div:16}),
@@ -655,9 +719,35 @@ const R={
   nlo:async()=>dec(await bms('D43C'),{len:8,add:1}),
   speed:async()=>{await route(ROUTES.obd);const b=parse(await send('010D'),'410D');return b&&b.length?b[0]:null},
 };
+/* Hyundai Ioniq 5: battery module at 7E4, two requests decoded from the community PID sheets (not yet tested on a real car) */
+const hyC={};
+async function hy(did,ttl){const c=hyC[did];if(c&&Date.now()-c.t<ttl)return c.b;const b=await req(ROUTES.h7e4,did);hyC[did]={t:Date.now(),b};return b}
+const s8=v=>v>127?v-256:v,s16=(a,b)=>{const v=a*256+b;return v>32767?v-65536:v};
+const hb=async(did,i,ttl)=>{const b=await hy(did,ttl||1500);return b&&b.length>i?b:null};
+const R_HY={
+  soc:async()=>{const b=await hb('0101',4);return b?b[4]/2:null},
+  kwh:async()=>{const v=await R_HY.soc();return v==null?null:v/100*kwh()},
+  volt:async()=>{const b=await hb('0101',13);return b?(b[12]*256+b[13])/10:null},
+  amp:async()=>{const b=await hb('0101',11);return b?s16(b[10],b[11])/10:null},
+  soh:async()=>{const b=await hb('0105',26,10000);return b?(b[25]*256+b[26])/10:null},
+  tmax:async()=>{const b=await hb('0101',14);return b?s8(b[14]):null},
+  tmin:async()=>{const b=await hb('0101',15);return b?s8(b[15]):null},
+  tavg:async()=>{const b=await hb('0101',15);return b?Math.round((s8(b[14])+s8(b[15]))/2):null},
+  tdif:async()=>{const b=await hb('0101',15);return b?s8(b[14])-s8(b[15]):null},
+  vmax:async()=>{const b=await hb('0101',23);return b?b[23]/50*1000:null},
+  vmin:async()=>{const b=await hb('0101',25);return b?b[25]/50*1000:null},
+  nhi:async()=>{const b=await hb('0101',24);return b?b[24]:null},
+  nlo:async()=>{const b=await hb('0101',26);return b?b[26]:null},
+  speed:R_ST.speed,
+};
+const nul=async()=>null;
+const R_ICE={soc:nul,kwh:nul,volt:nul,amp:nul,soh:nul,tmax:nul,tmin:nul,tavg:nul,tdif:nul,vmax:nul,vmin:nul,nhi:nul,nlo:nul,speed:R_ST.speed};
+const R=VEH==='ioniq5'?R_HY:EV?R_ST:R_ICE;
 const ok=(v,lo,hi)=>v!=null&&isFinite(v)&&v>=lo&&v<=hi?v:null;
 async function findBms(){
-  for(const k of ['b11','b11open','b29','b29b']){const v=ok(dec(await req(ROUTES[k],'D410'),{len:16,div:512}),0,100);if(v!=null){bmsRoute=k;try{localStorage.setItem('chargetide-bms',k)}catch(e){}log('Battery module found by route '+k);return k}}
+  if(!EV)return null;
+  if(VEH==='ioniq5'){const v=ok(await R_HY.soc(),0,100);if(v!=null){bmsRoute='h7e4';try{localStorage.setItem(VK('chargetide-bms'),'h7e4')}catch(e){}log('Battery module found (Hyundai 7E4)');return 'h7e4'}return null}
+  for(const k of ['b11','b11open','b29','b29b']){const v=ok(dec(await req(ROUTES[k],'D410'),{len:16,div:512}),0,100);if(v!=null){bmsRoute=k;try{localStorage.setItem(VK('chargetide-bms'),k)}catch(e){}log('Battery module found by route '+k);return k}}
   return null;
 }
 async function cellList(did,div,lo,hi){const b=await bms(did);if(!b)return null;const out=[];for(let i=0;i+1<b.length;i+=2)out.push((b[i]*256+b[i+1])/div);const v=out.filter(x=>x>=lo&&x<=hi);return v.length>=8?out.slice(0,out.length-[...out].reverse().findIndex(x=>x>0)):null}
@@ -671,29 +761,73 @@ async function tyres(){
   if(good(c))return{FL:c[0],FR:c[1],RL:c[2],RR:c[3]};
   return null;
 }
-let tyresOk=true;try{tyresOk=localStorage.getItem('chargetide-notyres')!=='1'}catch(e){}
+let tyresOk=true;try{tyresOk=localStorage.getItem(VK('chargetide-notyres'))!=='1'}catch(e){}
 
-/* test my van */
+/* ---------- which vehicle is this? VIN first, then the dongle, then your own choice ---------- */
+let VINMAP={},DEVMAP={};try{VINMAP=JSON.parse(localStorage.getItem('chargetide-vinmap')||'{}');DEVMAP=JSON.parse(localStorage.getItem('chargetide-devmap')||'{}')}catch(e){}
+const saveMaps=()=>{try{localStorage.setItem('chargetide-vinmap',JSON.stringify(VINMAP));localStorage.setItem('chargetide-devmap',JSON.stringify(DEVMAP))}catch(e){}};
+let VIN=null;
+async function readVin(){try{await route(ROUTES.obd);const b=parse(await send('0902',4000),'4902');if(!b)return null;const t=String.fromCharCode(...b.filter(x=>x>=48&&x<=90));const m=t.match(/[A-HJ-NPR-Z0-9]{17}$/);return m?m[0]:null}catch(e){return null}}
+function guessVin(v){
+  const w=v.slice(0,3);
+  if(w==='VXE')return 'vivaro';                                    // Vauxhall (Stellantis), as on your Vivaro-e
+  if(['KMH','KMF','TMA','NLH','MAL'].includes(w))return 'ioniq5';   // Hyundai: the only Hyundai profile so far
+  if(['SJN','JN1','VSK','JN8'].includes(w)&&v.includes('J10'))return 'qashqai'; // first Qashqai (J10)
+  return null;                                                      // unknown: keep the current choice
+}
+async function detectVehicle(){
+  VIN=await readVin();log('VIN: '+(VIN||'no answer'));
+  let want=null,why='';
+  if(VIN){want=VINMAP[VIN]||guessVin(VIN);why=VINMAP[VIN]?'known VIN':'VIN '+VIN.slice(0,3)}
+  else if(dev&&DEVMAP[dev.id]){want=DEVMAP[dev.id];why='this dongle'}
+  if(want&&want!==VEH&&PROF[want]){
+    let last=0;try{last=+localStorage.getItem('chargetide-vehswitch')||0}catch(e){}
+    if(Date.now()-last>120000){
+      try{localStorage.setItem('chargetide-vehswitch',String(Date.now()));localStorage.setItem(VEHKEY,want)}catch(e){}
+      if(VIN)VINMAP[VIN]=want;if(dev)DEVMAP[dev.id]=want;saveMaps();
+      log('Switching to '+PROF[want].name+' ('+why+')');$('btStatus').textContent='This is your '+PROF[want].name+'. Switching...';
+      connecting=false;setTimeout(()=>location.reload(),400);return true}
+    log('Not switching vehicle again so soon')}
+  if(VIN&&!VINMAP[VIN])VINMAP[VIN]=VEH;if(dev)DEVMAP[dev.id]=VEH;saveMaps();
+  return false;
+}
+// your own choice on the Set up screen
+$('vehSel').innerHTML=Object.entries(PROF).map(([k,v])=>'<option value="'+k+'">'+esc(v.name)+'</option>').join('');
+$('vehSel').value=VEH;$('vehNow').textContent=VP.name;
+$('vehSel').addEventListener('change',()=>{const v=$('vehSel').value;if(!PROF[v]||v===VEH)return;
+  if(VIN)VINMAP[VIN]=v;if(dev)DEVMAP[dev.id]=v;saveMaps();
+  try{save();saveTrip();saveEff();localStorage.setItem(VEHKEY,v);localStorage.setItem('chargetide-vehswitch',String(Date.now()))}catch(e){}
+  log('Vehicle chosen: '+PROF[v].name);location.reload()});
+
+/* test my vehicle */
 let testing=false;
 $('btTest').addEventListener('click',()=>{if(testing)return;testing=true;$('btStatus').textContent='Waiting for the live reading to pause...';exclusive(runTest)});
 async function runTest(){
   const L=$('testList');L.innerHTML='';const row=(name,val)=>{L.insertAdjacentHTML('beforeend','<li><span>'+esc(name)+'</span><b>'+esc(val)+'</b></li>')};
-  $('btStatus').textContent='Testing. This takes about a minute. Keep the app open.';log('--- Test my van ---');
+  $('btStatus').textContent='Testing. This takes about a minute. Keep the app open.';log('--- Test my vehicle ---');
   const z=await send('ATI');row('Dongle answers',z&&!/\?/.test(z)?'Yes':'No reply');
   const v12=await read12();row('12 V battery',v12!=null?v12.toFixed(1)+' V':'No reply');
-  await route(ROUTES.obd);const o=await send('0100',5000);row('Van answers basic OBD',parse(o,'4100')?'Yes':'No reply');
-  const found=await findBms();row('Battery module',found?'Found ('+found+')':'Not found');
+  await route(ROUTES.obd);const o=await send('0100',5000);row('Vehicle answers basic OBD',parse(o,'4100')?'Yes':'No reply');
+  {const v=await readVin();row('Vehicle ID (VIN)',v?v+' ('+(PROF[VINMAP[v]||guessVin(v)]||{name:'not recognised'}).name+')':'No reply');if(v){VIN=v;if(!VINMAP[v]){VINMAP[v]=VEH;saveMaps()}}}
+  row('Profile in use',VP.name);
+  if(!EV){
+    const g=async pid=>{await route(ROUTES.obd);return parse(await send('01'+pid),'41'+pid)};
+    const tt=[['Coolant temperature','05',b=>b[0]-40+' °C'],['Engine revs','0C',b=>b.length>1&&Math.round((b[0]*256+b[1])/4)+' rpm'],['Air flow (for fuel use and mpg)','10',b=>b.length>1&&((b[0]*256+b[1])/100).toFixed(1)+' g/s'],['Fuel level','2F',b=>Math.round(b[0]*100/255)+'%'],['Intake air temperature','0F',b=>b[0]-40+' °C'],['Engine load','04',b=>Math.round(b[0]*100/255)+'%']];
+    for(const [name,pid,fmt] of tt){let b=null;try{b=await g(pid)}catch(e){}const v=b&&b.length&&fmt(b);row(name,v||'No reply');if(pid==='2F'){T.noFuel=!v;try{localStorage.setItem(VK('chargetide-nofuel'),v?'0':'1')}catch(e){}}}
+    row('CVT gearbox temperature','Not built: no published code found');
+  }
+  const found=await findBms();if(EV)row('Battery module',found?'Found ('+found+')':'Not found');
   if(found){
-    const t=[['Charge %',R.soc,v=>ok(v,0,100)&&v.toFixed(1)+'%'],['Energy left',R.kwh,v=>ok(v,0,120)&&v.toFixed(1)+' kWh'],['Battery voltage',R.volt,v=>ok(v,150,500)&&v.toFixed(0)+' V'],['Battery current',R.amp,v=>ok(v,-600,600)!=null&&v.toFixed(1)+' A'],['Battery health',R.soh,v=>ok(v,50,110)&&v.toFixed(1)+'%'],['Hottest cell temp',R.tmax,v=>ok(v,-30,70)!=null&&v+' °C'],['Coolest cell temp',R.tmin,v=>ok(v,-30,70)!=null&&v+' °C'],['Highest cell',R.vmax,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V'],['Lowest cell',R.vmin,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V']];
+    const t=[['Charge %',R.soc,v=>ok(v,0,100)&&v.toFixed(1)+'%'],['Energy left',R.kwh,v=>ok(v,0,120)&&v.toFixed(1)+' kWh'],['Battery voltage',R.volt,v=>ok(v,150,900)&&v.toFixed(0)+' V'],['Battery current',R.amp,v=>ok(v,-600,600)!=null&&v.toFixed(1)+' A'],['Battery health',R.soh,v=>ok(v,50,110)&&v.toFixed(1)+'%'],['Hottest cell temp',R.tmax,v=>ok(v,-30,70)!=null&&v+' °C'],['Coolest cell temp',R.tmin,v=>ok(v,-30,70)!=null&&v+' °C'],['Highest cell',R.vmax,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V'],['Lowest cell',R.vmin,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V']];
     for(const [name,fn,fmt] of t){let v=null;try{v=await fn()}catch(e){}const s=v!=null&&fmt(v);row(name,s||'No reply')}
-    const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply');
+    if(VEH==='vivaro'){const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply')}
     const s=ok(await R.soh(),50,110);if(s!=null){$('soh').value=s.toFixed(1);save();all()}
   }
-  let spd=null;try{spd=ok(await R.speed(),0,250)}catch(e){}row('Speed',spd!=null?spd+' km/h':'No reply (phone GPS will be used)');noObdSpeed=spd==null;try{localStorage.setItem('chargetide-nospeed',noObdSpeed?'1':'0')}catch(e){}if(noObdSpeed)gps();
-  const ty=await tyres();tyresOk=!!ty;try{localStorage.setItem('chargetide-notyres',ty?'0':'1')}catch(e){}row('Tyre pressures',ty?'Found':'Not found');if(ty)showTyres(ty);
+  let spd=null;try{spd=ok(await R.speed(),0,250)}catch(e){}row('Speed',spd!=null?spd+' km/h':'No reply (phone GPS will be used)');noObdSpeed=spd==null;try{localStorage.setItem(VK('chargetide-nospeed'),noObdSpeed?'1':'0')}catch(e){}if(noObdSpeed)gps();
+  const ty=VEH==='vivaro'?await tyres():null;tyresOk=!!ty;try{localStorage.setItem(VK('chargetide-notyres'),ty?'0':'1')}catch(e){}row('Tyre pressures',ty?'Found':'Not found');if(ty)showTyres(ty);
   const when=new Date().toLocaleString('en-GB');$('testWhen').textContent='Last test: '+when;
   try{localStorage.setItem(TESTKEY,JSON.stringify({when,html:L.innerHTML}))}catch(e){}
-  $('btStatus').textContent=found?'Test finished. Anything marked No reply could not be read on your van yet.':'Test finished. The battery module did not answer. Please share the dongle log with me.';
+  $('btStatus').textContent=(found||!EV)?'Test finished. Anything marked No reply could not be read on your vehicle yet.':'Test finished. The battery module did not answer. Please share the dongle log with me.';
   log('--- Test finished ---');testing=false;
 }
 
@@ -717,7 +851,7 @@ let abrpN=0,abrpWhy='';
 function abrpSkip(w){if(w!==abrpWhy){abrpWhy=w;if(w)log('ABRP not sending: '+w)}}
 function abrpSend(){
   const tok=$('abrpTok').value.trim();
-  if(!S.abrpOn)return abrpSkip('Send to ABRP is not ticked');if(!tok)return abrpSkip('no ABRP token');if(live.soc==null)return abrpSkip('no charge reading from the van yet');
+  if(!S.abrpOn)return abrpSkip('Send to ABRP is not ticked');if(!tok)return abrpSkip('no ABRP token');if(live.soc==null)return abrpSkip('no charge reading from the vehicle yet');
   abrpSkip('');
   const now=Date.now();if(now-abrpLast<15000)return;abrpLast=now;
   const t={utc:Math.round(now/1000),soc:+live.soc.toFixed(1)};
@@ -733,16 +867,16 @@ function abrpSend(){
 }
 
 /* live loop */
-let noObdSpeed=false;try{noObdSpeed=localStorage.getItem('chargetide-nospeed')==='1'}catch(e){}
+let noObdSpeed=false;try{noObdSpeed=localStorage.getItem(VK('chargetide-nospeed'))==='1'}catch(e){}
 /* ---------- status light ---------- */
 let connFail='',abrpFail=false;
-const FKEY='chargetide-faults';let faults={};try{faults=JSON.parse(localStorage.getItem(FKEY)||'{}')}catch(e){}
+const FKEY=VK('chargetide-faults');let faults={};try{faults=JSON.parse(localStorage.getItem(FKEY)||'{}')}catch(e){}
 const saveFaults=()=>{try{localStorage.setItem(FKEY,JSON.stringify(faults))}catch(e){}};
 const activeFaults=()=>Object.entries(faults).filter(([c,f])=>f.now);
 function setStat(){
   const el=$('stat'),act=activeFaults(),fresh=act.some(([c,f])=>!f.ack);
   let cls='st-off',txt='Not connected';
-  if(connected){cls='st-ok';txt='Connected'}else if(connecting||(retryT&&savedDev()&&!userStop)){cls='st-wait';txt='Connecting'}
+  if(connected){cls='st-ok';txt='Connected'}else if(parked){cls='st-off';txt='Not connected: vehicle off'}else if(connecting||(retryT&&savedDev()&&!userStop)){cls='st-wait';txt='Connecting'}
   if(connFail&&!connected){cls='st-bad';txt='Failed: '+connFail}
   else if(abrpFail&&connected){cls='st-bad';txt='Connected, ABRP sends failing'}
   if(act.length){cls='st-bad';txt=(fresh?'New fault: ':'Fault: ')+act.map(([c])=>c).join(', ')+' · '+(connected?'Connected':txt)}
@@ -777,8 +911,8 @@ async function checkFaults(){
 }
 
 /* ---------- trip ---------- */
-const TRKEY='chargetide-trip';
-const newTrip=()=>({start:Date.now(),mi:0,used:0,regen:0,park:0,chg:0,move:0,coast:0,stop:0,top:0,up:0,down:0,lastT:0});
+const TRKEY=VK('chargetide-trip');
+const newTrip=()=>({start:Date.now(),mi:0,used:0,regen:0,park:0,chg:0,fuel:0,grm:false,move:0,coast:0,stop:0,top:0,up:0,down:0,lastT:0});
 let TR=newTrip();try{const t=JSON.parse(localStorage.getItem(TRKEY)||'null');if(t)TR=Object.assign(newTrip(),t)}catch(e){}
 const saveTrip=()=>{try{localStorage.setItem(TRKEY,JSON.stringify(TR))}catch(e){}};
 let altRef=null;
@@ -794,38 +928,132 @@ const hms=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60)
 function showTrip(){
   const kwhs=x=>x.toFixed(2)+' kWh';
   $('trStart').textContent='Since '+new Date(TR.start).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.';
-  $('trMi').textContent=TR.mi.toFixed(1)+' miles';const net=TR.used-TR.regen;$('trMpk').textContent=TR.mi>=1&&net>0.2?(TR.mi/net).toFixed(2):'–';
+  $('trMi').textContent=TR.mi.toFixed(1)+' miles';const net=EV?TR.used-TR.regen:TR.fuel;$('trMpk').textContent=TR.mi>=1&&net>0.2?(EV?(TR.mi/net).toFixed(2):Math.round(TR.mi/net*4.54609)+' mpg'):'–';if($('trFuel'))$('trFuel').textContent=TR.fuel.toFixed(2)+' L';$('trGrm').textContent=TR.grm?'This trip: GRm (tap to change)':'This trip: personal (tap to change)';$('trGrm').setAttribute('aria-pressed',TR.grm);
   $('trUsed').textContent=kwhs(TR.used);$('trRegen').textContent=kwhs(TR.regen);$('trPark').textContent=kwhs(TR.park);$('trChg').textContent=kwhs(TR.chg);
   $('trMove').textContent=hms(TR.move);$('trCoast').textContent=hms(TR.coast);$('trStop').textContent=hms(TR.stop);
   const mt=(TR.move+TR.coast)/3600;$('trAvg').textContent=mt>0.02?Math.round(TR.mi/mt)+' mph':'–';$('trTop').textContent=TR.top?Math.round(TR.top)+' mph':'–';
   $('trUp').textContent=Math.round(TR.up)+' m';$('trDown').textContent=Math.round(TR.down)+' m';
 }
+/* ---------- vehicle asleep, charging log, 12 V at start, alerts, GRm ---------- */
+function sleepPark(){
+  parked=true;goneAt=0;clearTimeout(retryT);retryAt=0;
+  endTrip(EV?'vehicle asleep for 5 minutes':'car off for 5 minutes');if(typeof CHS!=='undefined'&&CHS)endCharge();
+  log('No answer from the vehicle for 5 minutes: trip saved, dongle released, background reading stopped');
+  if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(false);
+  try{if(dev&&dev.gatt)dev.gatt.disconnect()}catch(e){}setTimeout(()=>{if(connected)onGone()},1500);setStat();
+}
+const V12KEY=VK('chargetide-v12');let V12=[];try{V12=JSON.parse(localStorage.getItem(V12KEY)||'[]')}catch(e){}
+async function startCheck12(){const v=await read12();if(v==null)return;V12.push({t:Date.now(),v});if(V12.length>300)V12.splice(0,V12.length-300);try{localStorage.setItem(V12KEY,JSON.stringify(V12))}catch(e){}log('12 V at start: '+v.toFixed(1)+' V');show12(v);show12Log()}
+function show12Log(){
+  const d=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const wk=V12.filter(x=>Date.now()-x.t<7*864e5),avg=wk.length?wk.reduce((a,x)=>a+x.v,0)/wk.length:null;
+  $('v12Avg').textContent=V12.length?'Average of the first readings in the last 7 days: '+(avg!=null?avg.toFixed(2)+' V ('+wk.length+')':'none')+'. Above 13.2 V means the vehicle was already charging the 12 V battery when the dongle connected, so it is not a resting figure.':'';
+  $('v12Log').innerHTML=V12.slice(-10).reverse().map(x=>'<li><span>'+d(x.t)+'</span><b>'+x.v.toFixed(1)+' V</b></li>').join('');
+}
+// alerts: charge reached, ready time, low battery or fuel
+const ALKEY='chargetide-alerts';let alertsOn=true;try{alertsOn=localStorage.getItem(ALKEY)!=='0'}catch(e){}
+$('alertsOn').checked=alertsOn;
+$('alertsOn').addEventListener('change',()=>{alertsOn=$('alertsOn').checked;try{localStorage.setItem(ALKEY,alertsOn?'1':'0')}catch(e){}if(alertsOn&&!window.CT_alert&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})});
+function alertMe(title,body){log('Alert: '+title+'. '+body);if(!alertsOn)return;
+  if(window.CT_alert){CT_alert(title,body);return}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body,icon:'icon-192.png'})}catch(e){}}
+function lowCheck(v,levels,what){if(v==null)return;T.low=T.low||{};
+  for(const L of levels){if(v<=L&&!T.low[L]){T.low[L]=true;alertMe((what==='fuel'?'Fuel':'Battery')+' at '+Math.round(v)+'%',what==='fuel'?'Time to fill up.':'About '+(milesNow()??'?')+' miles left.');break}
+    if(v>L+3)T.low[L]=false}}
+const milesNow=()=>EV?(live.kwhLeft!=null?Math.round(live.kwhLeft*useMpk()):null):iceLeft();
+// charging log
+const CHKEY=VK('chargetide-charges');let CHARGES=[];try{CHARGES=JSON.parse(localStorage.getItem(CHKEY)||'[]')}catch(e){}
+let CHS=null;try{CHS=JSON.parse(localStorage.getItem(VK('chargetide-chs'))||'null')}catch(e){}
+const saveCh=()=>{try{localStorage.setItem(CHKEY,JSON.stringify(CHARGES));localStorage.setItem(VK('chargetide-chs'),JSON.stringify(CHS))}catch(e){}};
+const guessChg=kw=>kw<=3.3?'granny':kw>25?'dc':(S.chg==='ac'?'ac':'home');
+function chargeCost(c){
+  if(c.chg==='granny'||c.chg==='home'){const loss=c.chg==='granny'?0.12:0.10,grid=c.kwh/(1-loss);
+    const mid=new Date(c.start);mid.setHours(0,0,0,0);const a=(c.start-mid)/60000,b=(c.end-mid)/60000,len=Math.max(1,b-a);
+    const cheap=cheapOverlap(a,b),f=Math.min(1,cheap/len);return grid*(f*(n('cP')||0)+(1-f)*(n('fP')||0))/100}
+  return c.cost!=null?c.cost:null}
+function chargeStep(now,kw,spd){
+  if(!EV||kw==null)return;
+  const charging=kw<-0.5&&(spd==null||spd<2);
+  if(charging){
+    if(!CHS){CHS={start:now,socFrom:live.soc,socTo:live.soc,kwh:0,lastT:now,lastChg:now,peak:0,alerted:false,readyDay:''};log('Charging started at '+(live.soc!=null?Math.round(live.soc)+'%':'?'))}
+    const gap=now-CHS.lastT;if(gap>0&&gap<=15000)CHS.kwh+=-kw*gap/3.6e6;
+    CHS.lastT=now;CHS.lastChg=now;if(live.soc!=null)CHS.socTo=live.soc;CHS.peak=Math.max(CHS.peak,-kw);
+    if(!CHS.alerted&&live.soc!=null&&live.soc>=pc('need')){CHS.alerted=true;alertMe('Charge reached '+Math.round(live.soc)+'%','You asked for '+pc('need')+'%.')}
+    const rd=$('ready').value,day=dayKey(now),hhmm=tnow();
+    if(rd&&hhmm===rd&&CHS.readyDay!==day){CHS.readyDay=day;alertMe('Ready time '+rd,'The vehicle is at '+(live.soc!=null?Math.round(live.soc)+'%':'?')+'.')}
+    if(now-(T.chSave||0)>30000){T.chSave=now;saveCh()}
+  }else if(CHS){CHS.lastT=now;if(now-CHS.lastChg>120000)endCharge()}
+}
+function endCharge(){
+  if(!CHS)return;const c={start:CHS.start,end:CHS.lastChg,socFrom:CHS.socFrom,socTo:CHS.socTo,kwh:CHS.kwh,peak:CHS.peak,chg:guessChg(CHS.peak),cost:null};CHS=null;
+  if(c.kwh>=0.2){CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);log('Charge logged: '+c.kwh.toFixed(1)+' kWh, '+CHN[c.chg])}
+  saveCh();showCharges();
+}
+function showCharges(){
+  const d=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const m=dayKey(Date.now()).slice(0,7),mc=CHARGES.filter(c=>dayKey(c.start).slice(0,7)===m);
+  let k=0,cost=0,home=0,missing=0;for(const c of mc){k+=c.kwh;const x=chargeCost(c);if(x==null)missing++;else{cost+=x;if(c.chg==='home'||c.chg==='granny')home+=x}}
+  $('chSum').textContent=mc.length?'This month: '+mc.length+' charges, '+k.toFixed(1)+' kWh added, £'+cost.toFixed(2)+' (home £'+home.toFixed(2)+')'+(missing?'. '+missing+' public charge'+(missing>1?'s have':' has')+' no cost yet: tap Add cost.':'.'):'No charges logged this month yet.';
+  $('chList').innerHTML=CHARGES.length?CHARGES.map((c,i)=>[c,i]).slice(-15).reverse().map(([c,i])=>{const x=chargeCost(c);return '<li><span>'+d(c.start)+'<br><small>'+(c.socFrom!=null?Math.round(c.socFrom)+'%':'?')+' to '+(c.socTo!=null?Math.round(c.socTo)+'%':'?')+', '+c.kwh.toFixed(1)+' kWh, '+Math.round((c.end-c.start)/60000)+' min</small><br><button type="button" class="small ghost" data-ci="'+i+'" data-ca="chg">'+CHN[c.chg]+' (change)</button>'+((c.chg==='ac'||c.chg==='dc')?' <button type="button" class="small ghost" data-ci="'+i+'" data-ca="cost">'+(c.cost!=null?'Change cost':'Add cost')+'</button>':'')+'</span><b>'+(x!=null?'£'+x.toFixed(2):'–')+'</b></li>'}).join(''):'<li><span>No charges logged yet. Leave ChargeTide connected while you charge.</span><b></b></li>';
+}
+$('chList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CHARGES[+b.dataset.ci];if(!c)return;
+  if(b.dataset.ca==='chg'){c.chg=CH[(CH.indexOf(c.chg)+1)%CH.length]}
+  else{const v=prompt('What did this charge cost in pounds?',c.cost!=null?c.cost.toFixed(2):'');if(v===null)return;const f=parseFloat(v);c.cost=isFinite(f)&&f>=0?f:null}
+  saveCh();showCharges()});
+// GRm trips
+$('trGrm').addEventListener('click',()=>{TR.grm=!TR.grm;saveTrip();showTrip();showEff()});
+function grmSum(){
+  const perE=(()=>{if(!EV){const p=n('fuelP');return p>0?p/100:null}
+    const cs=CHARGES.filter(c=>Date.now()-c.start<90*864e5).map(c=>[c.kwh,chargeCost(c)]).filter(x=>x[1]!=null);const k=cs.reduce((a,x)=>a+x[0],0),c=cs.reduce((a,x)=>a+x[1],0);
+    return k>5?c/k:(n('cP')||0)/100/0.9})();
+  const mon=off=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);return dayKey(d).slice(0,7)};
+  const row=m=>{const ts=TRIPS.filter(t=>t.grm&&dayKey(t.start).slice(0,7)===m);if(TR.grm&&dayKey(TR.start).slice(0,7)===m)ts.push({mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel});
+    const mi=ts.reduce((a,t)=>a+t.mi,0),e=ts.reduce((a,t)=>a+Math.max(0,tripE(t)),0);
+    const name=new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});
+    return '<li><span>'+name+'<br><small>'+ts.length+' trip'+(ts.length===1?'':'s')+', '+e.toFixed(1)+(EV?' kWh':' litres')+'</small></span><b>'+mi.toFixed(1)+' mi'+(perE!=null?', £'+(e*perE).toFixed(2):'')+'</b></li>'};
+  $('grmList').innerHTML=row(mon(0))+row(mon(-1));
+  $('grmNote').textContent=perE==null?'Add your fuel price on Set up to see a cost.':EV?'Cost uses your average charging cost over the last 90 days (or your cheap rate until 5 kWh are logged): £'+perE.toFixed(3)+' per kWh.':'Cost uses your fuel price: £'+perE.toFixed(3)+' a litre.';
+}
+
+function fillHave(){
+  if(!EV)return;if(live.soc!=null){$('haveSub').textContent='Live from the dongle.';return}
+  let l=null,at=0;try{l=JSON.parse(localStorage.getItem(VK('chargetide-lastsoc'))||'null');at=+localStorage.getItem(VK('chargetide-haveat'))||0}catch(e){}
+  if(!l){$('haveSub').textContent='';return}
+  if(at>l.t){$('haveSub').textContent='Your own figure.';return}
+  if(document.activeElement!==$('have')&&$('have').value!==String(Math.round(l.v))){$('have').value=String(Math.round(l.v));calc();showRange()}
+  const d=new Date(l.t),hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('haveSub').textContent='Last read from the vehicle: '+Math.round(l.v)+'% at '+hh+(dayKey(l.t)===dayKey(Date.now())?'':' on '+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+'.';
+}
+
 /* ---------- efficiency history and trip list ---------- */
-const EFKEY='chargetide-eff',TRIPSKEY='chargetide-trips';
+const EFKEY=VK('chargetide-eff'),TRIPSKEY=VK('chargetide-trips');
 let EF={};try{EF=JSON.parse(localStorage.getItem(EFKEY)||'{}')}catch(e){}
 let TRIPS=[];try{TRIPS=JSON.parse(localStorage.getItem(TRIPSKEY)||'[]')}catch(e){}
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function effAdd(mi,kwh){const k=dayKey(Date.now());const d=EF[k]||(EF[k]=[0,0]);d[0]+=mi;d[1]+=kwh}
 function saveEff(){try{const ks=Object.keys(EF).sort();while(ks.length>800)delete EF[ks.shift()];localStorage.setItem(EFKEY,JSON.stringify(EF));localStorage.setItem(TRIPSKEY,JSON.stringify(TRIPS))}catch(e){}}
 function effSince(days){const from=dayKey(Date.now()-(days-1)*86400000);let mi=0,k=0;for(const [d,v] of Object.entries(EF))if(d>=from){mi+=v[0];k+=v[1]}return [mi,k]}
-const mpkTxt=(mi,k)=>mi>=1&&k>0.2?(mi/k).toFixed(2)+' mi/kWh':'Not enough yet';
+const mpkTxt=(mi,k)=>mi>=1&&k>0.2?(EV?(mi/k).toFixed(2)+' mi/kWh':Math.round(mi/k*4.54609)+' mpg'):'Not enough yet';
+const tripE=t=>EV?t.used-t.regen:(t.fuel||0);
 function showEff(){
-  const rows=[['Last 30 miles',live.roll!=null?live.roll.toFixed(2)+' mi/kWh':'Not enough yet'],['Today',...[effSince(1)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')],['Last 7 days',...[effSince(7)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')],['Last 30 days',...[effSince(30)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')],['Last 12 months',...[effSince(365)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')]];
+  const rows=[['Last 30 miles',live.roll!=null?(EV?live.roll.toFixed(2)+' mi/kWh':Math.round(live.roll*4.54609)+' mpg'):'Not enough yet'],['Today',...[effSince(1)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')],['Last 7 days',...[effSince(7)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')],['Last 30 days',...[effSince(30)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')],['Last 12 months',...[effSince(365)].map(([m,k])=>mpkTxt(m,k)+' ('+m.toFixed(0)+' mi)')]];
   $('effList').innerHTML=rows.map(([a,b])=>'<li><span>'+a+'</span><b>'+b+'</b></li>').join('');
   const mon={};for(const [d,v] of Object.entries(EF)){const m=d.slice(0,7);const x=mon[m]||(mon[m]=[0,0]);x[0]+=v[0];x[1]+=v[1]}
   const ms=Object.keys(mon).sort().reverse().slice(0,24);
   $('effMonths').innerHTML=ms.length?ms.map(m=>{const [y,n]=m.split('-');const name=new Date(+y,+n-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});return '<li><span>'+name+'</span><b>'+mpkTxt(mon[m][0],mon[m][1])+' ('+mon[m][0].toFixed(0)+' mi)</b></li>'}).join(''):'<li><span>No months yet</span><b></b></li>';
   const dt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  $('tripList').innerHTML=TRIPS.length?TRIPS.slice(-15).reverse().map(t=>'<li><span>'+dt(t.start)+'<br><small>'+t.mi.toFixed(1)+' miles, '+Math.round((t.end-t.start)/60000)+' min</small></span><b>'+mpkTxt(t.mi,t.used-t.regen)+'</b></li>').join(''):'<li><span>No finished trips yet</span><b></b></li>';
+  try{grmSum()}catch(e){}
+  $('tripList').innerHTML=TRIPS.length?TRIPS.slice(-15).reverse().map(t=>'<li><span>'+dt(t.start)+'<br><small>'+t.mi.toFixed(1)+' miles, '+Math.round((t.end-t.start)/60000)+' min</small></span><b>'+mpkTxt(t.mi,tripE(t))+'<br><button type="button" class="small ghost" data-ti="'+TRIPS.indexOf(t)+'">'+(t.grm?'GRm':'Personal')+'</button></b></li>').join(''):'<li><span>No finished trips yet</span><b></b></li>';
 }
 function endTrip(why){
-  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen});
+  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,grm:!!TR.grm});
   if(TRIPS.length>300)TRIPS.splice(0,TRIPS.length-300);
   log('Trip ended ('+why+'): '+TR.mi.toFixed(1)+' miles');TR=newTrip();altRef=null;saveTrip();saveEff();showTrip();showEff();
 }
 $('trNew').addEventListener('click',()=>endTrip('started a new one'));
+$('tripList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=TRIPS[+b.dataset.ti];if(!t)return;t.grm=!t.grm;saveEff();showEff()});
 
-const T={cmi:0,ckwh:0,gpsAt:0,startKwh:null,prevKwh:null,prevT:null,mi:0,last:null,samples:[],pSum:0,gpsSpd:null,spdFails:0,lastTyre:0,lastSave:0,lastBat:0,lastSoh:0,lastFull:0,lastFault:0};
+const T={fuelFails:0,noFuel:false,cmi:0,ckwh:0,gpsAt:0,startKwh:null,prevKwh:null,prevT:null,mi:0,last:null,samples:[],pSum:0,gpsSpd:null,spdFails:0,lastTyre:0,lastSave:0,lastBat:0,lastSoh:0,lastFull:0,lastFault:0};
 const KEEPKEY='chargetide-keepon';let keepOnVal=true;try{keepOnVal=localStorage.getItem(KEEPKEY)!=='0'}catch(e){}
 $('keepOn').checked=keepOnVal;
 $('keepOn').addEventListener('change',()=>{keepOnVal=$('keepOn').checked;try{localStorage.setItem(KEEPKEY,keepOnVal?'1':'0')}catch(e){}keepScreen();log('Keep screen on: '+(keepOnVal?'on':'off'))});
@@ -850,8 +1078,9 @@ async function pollOnce(){if(polling||testing||!connected)return;polling=true;tr
 window.CT_tick=()=>{
   const n=Date.now();
   if(waiter&&n>waitUntil+300){const w=waiter;waiter=null;w(buf?buf:null)}
-  if(connected){pollOnce();return}
-  if(goneAt&&n-goneAt>300000&&!parked&&document.visibilityState!=='visible'){parked=true;clearTimeout(retryT);retryAt=0;endTrip('van off for 5 minutes');log('Van off for 5 minutes: trip saved, background reading stopped');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(false);setStat();return}
+  if(connected){const quiet=n-(T.lastAnswer||T.connAt||n);if(quiet>300000&&document.visibilityState!=='visible'&&!parked){sleepPark();return}pollOnce();return}
+  if(connecting&&connStart&&n-connStart>25000){connTry++;connecting=false;log('Connecting took too long: trying again shortly');try{if(dev&&dev.gatt)dev.gatt.disconnect()}catch(e){}retryLater();setStat()}
+  if(goneAt&&n-goneAt>300000&&!parked&&document.visibilityState!=='visible'){parked=true;goneAt=0;connTry++;connecting=false;clearTimeout(retryT);if(CHS)endCharge();retryAt=0;endTrip('vehicle off for 5 minutes');log('Vehicle off for 5 minutes: trip saved, background reading stopped');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(false);setStat();return}
   if(retryAt&&n>=retryAt&&!connecting){retryAt=0;connect(true)}
 };
 async function loop(){
@@ -862,15 +1091,41 @@ async function loop(){
     await new Promise(r=>setTimeout(r,2000));
   }
 }
+/* ---------- petrol cars: standard OBD readings, fuel worked out from engine air flow ---------- */
+async function icePoll(){
+  const now=Date.now();
+  const g=async(pid,n)=>{await route(ROUTES.obd);const b=parse(await send('01'+pid),'41'+pid);return b&&b.length>=n?b:null};
+  const sp=await g('0D',1),rp=await g('0C',2),mf=await g('10',2),ct=await g('05',1);
+  if(!T.noFuel&&now-(T.lastFuel||0)>20000){T.lastFuel=now;const f=await g('2F',1);if(f)live.fuelPct=f[0]*100/255;else if(++T.fuelFails>3)T.noFuel=true}
+  if(sp||rp||mf||ct)T.lastAnswer=now;
+  let spd=sp?sp[0]:null;if(spd==null){gps();spd=Date.now()-T.gpsAt<10000?T.gpsSpd:null}
+  live.spd=spd;live.rpm=rp?(rp[0]*256+rp[1])/4:null;live.cool=ct?ct[0]-40:null;
+  const maf=mf?(mf[0]*256+mf[1])/100:null;live.lph=maf!=null?maf*3600/14.7/745:null; // petrol: 14.7 g air per g fuel, 745 g per litre
+  const gap=T.prevT?now-T.prevT:0;T.prevT=now;
+  if(live.lph!=null&&gap>0&&gap<=15000){const L=live.lph*gap/3.6e6;TR.fuel+=L;
+    if(spd!=null&&spd>3){const dm=spd*0.621371*gap/3.6e6;S.lt.mi+=dm;S.lt.kwh+=L;T.cmi+=dm;T.ckwh+=L;effAdd(dm,L)}}
+  T.samples.push({mi:T.cmi,kwh:T.ckwh});if(T.samples.length>6000)T.samples.shift();
+  {const back=T.samples.find(x=>x.mi>=T.cmi-30)||T.samples[0];const dm=T.cmi-back.mi,dl=T.ckwh-back.kwh;live.roll=dm>=10&&dl>0.2?dm/dl:null}
+  tripStep(now,spd,null);
+  if(now-T.lastSave>30000){T.lastSave=now;save();saveTrip();saveEff();if(S.tab==='trip')showEff()}
+  liveUI(spd,null);
+  if(now-T.lastFault>900000){if(T.lastFault)await checkFaults();T.lastFault=now}
+  const left=iceLeft();
+  if(window.CT_bg)CT_bg.update((newFaultMsg&&activeFaults().some(([c,f])=>!f.ack)?newFaultMsg+' · ':'')+(live.fuelPct!=null?'Fuel '+Math.round(live.fuelPct)+'%':'Reading')+(left!=null?', about '+left+' miles left':''));
+  if(window.CT_car)CT_car.data({soc:live.fuelPct,miles:left,kw:null,spd});
+  lowCheck(live.fuelPct,[15,8],'fuel');
+}
+const iceLeft=()=>live.fuelPct!=null?Math.round(live.fuelPct/100*pos('tank',50)*useMpk()):null;
 async function drivePoll(){
-  const soc=ok(await R.soc(),0,100);if(soc!=null){live.soc=soc;const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}}
+  if(!EV)return icePoll();
+  const soc=ok(await R.soc(),0,100);if(soc!=null){T.lastAnswer=Date.now();live.soc=soc;const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}$('haveSub').textContent='Live from the dongle.';if(Date.now()-(T.lastSocSave||0)>30000){T.lastSocSave=Date.now();try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:soc,t:Date.now()}))}catch(e){}save()}}
   let k=ok(await R.kwh(),0,kwhNew()*1.1);
   if(k!=null&&live.soc!=null){const exp=live.soc/100*kwh();if(Math.abs(k-exp)>exp*0.3+3)k=null}
   live.kwhLeft=k??(live.soc!=null?live.soc/100*kwh():null);
-  live.volt=ok(await R.volt(),150,500);live.amp=ok(await R.amp(),-600,600);
+  live.volt=ok(await R.volt(),150,900);live.amp=ok(await R.amp(),-600,600);
   const now=Date.now();
   if(now-T.lastSoh>300000){T.lastSoh=now;const s=ok(await R.soh(),50,110);if(s!=null){live.soh=s;$('soh').value=s.toFixed(1)}}
-  let spd=null;if(noObdSpeed){gps();spd=Date.now()-T.gpsAt<10000?T.gpsSpd:null}else{spd=ok(await R.speed(),0,250);if(spd==null){T.spdFails++;if(T.spdFails>2){noObdSpeed=true;try{localStorage.setItem('chargetide-nospeed','1')}catch(e){}log('Van gives no speed: using phone GPS')}}else T.spdFails=0}
+  let spd=null;if(noObdSpeed){gps();spd=Date.now()-T.gpsAt<10000?T.gpsSpd:null}else{spd=ok(await R.speed(),0,250);if(spd==null){T.spdFails++;if(T.spdFails>2){noObdSpeed=true;try{localStorage.setItem(VK('chargetide-nospeed'),'1')}catch(e){}log('Vehicle gives no speed: using phone GPS')}}else T.spdFails=0}
   live.spd=spd;
   if(spd!=null&&T.last){const dh=(now-T.last)/3.6e6;if(dh<=15/3600)T.mi+=spd*0.621371*dh}
   T.last=now;
@@ -887,6 +1142,8 @@ async function drivePoll(){
   let inst=null;if(live.volt!=null&&live.amp!=null&&spd!=null&&spd>5){const kw=live.volt*live.amp/1000;inst=kw>0.5?(spd*0.621371)/kw:(kw<-0.5?'Regen':null)}
   if(tyresOk&&now-T.lastTyre>60000){T.lastTyre=now;const ty=await tyres();if(ty)showTyres(ty);else tyresOk=false}
   tripStep(now,spd,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null);
+  chargeStep(now,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd);
+  lowCheck(live.soc,[20,10],'battery');
   if(now-T.lastSave>30000){T.lastSave=now;save();saveTrip();saveEff();if(S.tab==='trip')showEff()}
   abrpSend();
   liveUI(spd,inst);
@@ -896,6 +1153,15 @@ async function drivePoll(){
   if(window.CT_car)CT_car.data({soc:live.soc,miles:milesLeft,kw:live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd});
 }
 function liveUI(spd,inst){
+  if(!EV){
+    if(connected){const left=iceLeft(),mpl=useMpk();
+      $('lvMiles').textContent=left!=null?left:'–';$('lvSoc').textContent=live.fuelPct!=null?Math.round(live.fuelPct)+'%':'–';
+      $('lvDir').textContent=live.lph==null?'–':(spd||0)>3?Math.round((spd*0.621371)/live.lph*4.54609)+' mpg':live.lph.toFixed(1)+' L/h\nidle';
+      $('lvSub').textContent=(live.fuelPct!=null?(live.fuelPct/100*pos('tank',50)).toFixed(0)+' litres left of '+pos('tank',50)+'. ':'This car does not report its fuel level. ')+'Using '+Math.round(mpl*4.54609)+' mpg, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
+      $('lvWarn').textContent=live.fuelPct!=null&&live.fuelPct<=15?'Fuel is low.':'';
+    }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');$('lvSub').textContent='Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+    $('eCool').textContent=live.cool!=null?live.cool+' °C':'–';$('eRpm').textContent=live.rpm!=null?Math.round(live.rpm)+' rpm':'–';$('eFuel').textContent=live.fuelPct!=null?Math.round(live.fuelPct)+'%':'–';$('eLph').textContent=live.lph!=null?live.lph.toFixed(1)+' L/h':'–';
+    showTrip();return}
   const on=connected&&live.soc!=null;
   if(on){
     const use=useMpk(),k=live.kwhLeft;
@@ -906,23 +1172,24 @@ function liveUI(spd,inst){
     {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;$('lvDir').textContent=kw==null?'–':kw<-0.5?((spd||0)>2?'Regen\n':'Charging\n')+Math.abs(kw).toFixed(1)+' kW':kw>0.5?'Using\n'+kw.toFixed(1)+' kW':'Idle'}
     $('lvInst').textContent=inst==null?'–':inst==='Regen'?'Regen':inst.toFixed(1)+' mi/kWh';
     $('bVolt').textContent=live.volt!=null?live.volt.toFixed(0)+' V':'–';$('bAmp').textContent=live.amp!=null?live.amp.toFixed(0)+' A':'–';
-  }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');$('lvSub').textContent=connected?'Reading the van...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+  }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
   showTrip();showRange();
 }
-function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x.toFixed(1)+' bar':'–';$('tFL').textContent=f(t.FL);$('tFR').textContent=f(t.FR);$('tRL').textContent=f(t.RL);$('tRR').textContent=f(t.RR);$('tyreSub').textContent='Read from the van at '+tnow()+'.'}
+function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x.toFixed(1)+' bar':'–';$('tFL').textContent=f(t.FL);$('tFR').textContent=f(t.FR);$('tRL').textContent=f(t.RL);$('tRR').textContent=f(t.RR);$('tyreSub').textContent='Read from the vehicle at '+tnow()+'.'}
 /* ---------- 12 V battery: read at the OBD socket, which is fed from the 12 V battery ---------- */
 async function read12(){const r=await send('ATRV',1500);const m=r&&r.match(/(\d{1,2}\.\d)\s*V/i);const v=m?parseFloat(m[1]):null;return v!=null&&v>5&&v<17?v:null}
 function show12(v){
   if(v==null){$('b12').textContent='–';$('b12Sub').textContent='';return}
-  const st=v>=13.2?'Being charged by the van':v>=12.4?'Healthy':v>=12.2?'Getting low':v>=11.8?'Low: the 12 V battery may be weak':'Very low: get the 12 V battery tested';
+  const st=v>=13.2?'Being charged by the vehicle':v>=12.4?'Healthy':v>=12.2?'Getting low':v>=11.8?'Low: the 12 V battery may be weak':'Very low: get the 12 V battery tested';
   $('b12').textContent=v.toFixed(1)+' V';
-  $('b12Sub').textContent='12 V battery: '+st+'. Read at the OBD socket, so it can be about 0.1 to 0.2 V below the battery itself. With the van off and resting, 12.4 V or more is healthy; with it on, about 13.5 to 14.5 V means it is charging.';
+  $('b12Sub').textContent='12 V battery: '+st+'. Read at the OBD socket, so it can be about 0.1 to 0.2 V below the battery itself. With the vehicle off and resting, 12.4 V or more is healthy; with it on, about 13.5 to 14.5 V means it is charging.';
   $('b12Sub').className='sub'+(v<12.2?' warn':'');
   if(v<12.2&&!T.low12){T.low12=true;log('12 V battery low: '+v.toFixed(1)+' V')}else if(v>=12.4)T.low12=false;
 }
 async function batteryPoll(){
   $('batNo').classList.add('hide');$('batBox').classList.remove('hide');
   const now=Date.now();
+  if(!EV){if(now-(T.last12||0)>60000){T.last12=now;show12(await read12())}return}
   if(now-(T.last12||0)>60000){T.last12=now;show12(await read12())}
   if(now-T.lastBat>60000){T.lastBat=now;const s=ok(await R.soh(),50,110);if(s!=null){$('bSoh').textContent=s.toFixed(1)+'%';$('soh').value=s.toFixed(1);save()}}
   const k=ok(await R.kwh(),0,kwhNew()*1.1);if(k!=null)$('bKwh').textContent=k.toFixed(1)+' kWh';
@@ -938,8 +1205,8 @@ function showCells(list,unit,fmt,div){
   $('cellSub').textContent=v.length+' cells. Lowest '+fmt(mn)+unit+', average '+fmt(av)+unit+', highest '+fmt(mx)+unit+'. Red outline is the lowest, teal the highest.';
   $('cells').innerHTML=list.map((x,i)=>'<div class="'+(x===mn?'lo':x===mx?'hi':'')+'"><small>#'+(i+1)+'</small>'+esc(fmt(x))+'</div>').join('');
 }
-$('readCells').addEventListener('click',()=>{if(!connected)return;exclusive(async()=>{$('cellSub').textContent='Reading every cell...';const c=await cellList('D440',1000,2.5,4.5);if(c)showCells(c,' V',x=>x.toFixed(3));else{$('cellSub').textContent='Your van did not answer this request.';$('cells').innerHTML=''}})});
-$('readSoh').addEventListener('click',()=>{if(!connected)return;exclusive(async()=>{$('cellSub').textContent='Reading every cell...';const c=await cellList('D4B5',16,50,110);if(c)showCells(c,'%',x=>x.toFixed(1));else{$('cellSub').textContent='Your van did not answer this request.';$('cells').innerHTML=''}})});
+$('readCells').addEventListener('click',()=>{if(!connected)return;exclusive(async()=>{$('cellSub').textContent='Reading every cell...';const c=await cellList('D440',1000,2.5,4.5);if(c)showCells(c,' V',x=>x.toFixed(3));else{$('cellSub').textContent='Your vehicle did not answer this request.';$('cells').innerHTML=''}})});
+$('readSoh').addEventListener('click',()=>{if(!connected)return;exclusive(async()=>{$('cellSub').textContent='Reading every cell...';const c=await cellList('D4B5',16,50,110);if(c)showCells(c,'%',x=>x.toFixed(1));else{$('cellSub').textContent='Your vehicle did not answer this request.';$('cells').innerHTML=''}})});
 
 /* ---------- add a past charge ---------- */
 $('pcAdd').addEventListener('click',()=>{
@@ -952,23 +1219,39 @@ $('pcAdd').addEventListener('click',()=>{
 
 /* ---------- export and import ---------- */
 $('expBtn').addEventListener('click',async()=>{
-  save();const data={app:'ChargeTide',version:VER,saved:new Date().toISOString(),settings:JSON.parse(localStorage.getItem(KEY)||'{}'),bms:localStorage.getItem('chargetide-bms'),log:logLines};
+  save();const data={app:'ChargeTide',version:VER,saved:new Date().toISOString(),settings:JSON.parse(localStorage.getItem(KEY)||'{}'),all:Object.fromEntries(Object.keys(localStorage).filter(k=>/^(chargetide|granny-two)/.test(k)&&k!=='chargetide-log').map(k=>[k,localStorage.getItem(k)])),bms:localStorage.getItem(VK('chargetide-bms')),log:logLines};
   const text=JSON.stringify(data,null,1),name='ChargeTide-data-'+new Date().toISOString().slice(0,10)+'.json';
   try{const f=new File([text],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ChargeTide data'});$('dataSub').textContent='Shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('dataSub').textContent='Saved as '+name+' in your downloads.'}catch(e){$('dataSub').textContent='This browser blocked the export.'}
 });
-function importText(t){try{const d=JSON.parse(t);if(d.app!=='ChargeTide'||!d.settings)throw 0;localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem('chargetide-bms',d.bms);$('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600)}catch(e){$('dataSub').textContent='That text is not a ChargeTide export. Paste the whole export, starting with { and ending with }.'}}
+function importText(t){try{const d=JSON.parse(t);if(d.app!=='ChargeTide'||!d.settings)throw 0;if(d.all)for(const [k,v] of Object.entries(d.all))localStorage.setItem(k,v);localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem(VK('chargetide-bms'),d.bms);$('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600)}catch(e){$('dataSub').textContent='That text is not a ChargeTide export. Paste the whole export, starting with { and ending with }.'}}
+$('csvBtn').addEventListener('click',async()=>{
+  const q=v=>v==null?'':(/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v));
+  const dt=t=>{const d=new Date(t);return dayKey(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  const U=EV?'kWh':'litres',E=(m,e)=>m>=1&&e>0.2?(EV?(m/e).toFixed(2):Math.round(m/e*4.54609)):'';
+  const rows=[['Type','Start','End','Miles',U,EV?'Miles per kWh':'mpg','From %','To %','Charger','Cost £','GRm']];
+  for(const t of TRIPS)rows.push(['Trip',dt(t.start),dt(t.end),t.mi.toFixed(1),tripE(t).toFixed(2),E(t.mi,tripE(t)),'','','','',t.grm?'Yes':'No']);
+  for(const c of CHARGES){const x=chargeCost(c);rows.push(['Charge',dt(c.start),dt(c.end),'',c.kwh.toFixed(2),'',c.socFrom!=null?Math.round(c.socFrom):'',c.socTo!=null?Math.round(c.socTo):'',CHN[c.chg],x!=null?x.toFixed(2):'',''])}
+  for(const [d,v] of Object.entries(EF).sort())rows.push(['Day',d,'',v[0].toFixed(1),v[1].toFixed(2),E(v[0],v[1]),'','','','','']);
+  const text=rows.map(r=>r.map(q).join(',')).join('\r\n'),name='ChargeTide-'+VEH+'-'+dayKey(Date.now())+'.csv';
+  try{const f=new File([text],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ChargeTide spreadsheet'});$('dataSub').textContent='Shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('dataSub').textContent='Saved as '+name+' in your downloads.'}catch(e){$('dataSub').textContent='This browser blocked the download.'}
+});
 $('impPaste').addEventListener('click',()=>importText($('impText').value.trim()));
 $('impFile').addEventListener('change',async()=>{
   const f=$('impFile').files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=='ChargeTide'||!d.settings)throw 0;
-    localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem('chargetide-bms',d.bms);
+    if(d.all)for(const [k,v] of Object.entries(d.all))localStorage.setItem(k,v);localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem(VK('chargetide-bms'),d.bms);
     $('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600);
   }catch(e){$('dataSub').textContent='That file is not a ChargeTide export.'}
 });
 
+try{if(localStorage.getItem('ct-test'))window.CT_dbg={endCharge,sleepPark,T,live,get CHS(){return CHS},CHARGES,TRIPS,V12,get TR(){return TR}}}catch(e){}
 /* ---------- start ---------- */
-showTab('drive');all();setStat();showFaults();showTrip();
+if(!EV){$('lbTrMpk').textContent='mpg';$('navBat').textContent='Engine';$('batH').textContent='Engine';$('lbSoc').textContent='Fuel';$('lbDir').textContent='Fuel use';$('batNo').querySelector('h2').textContent='Engine';$('batNo').querySelector('p').textContent='Connect your dongle on the Set up screen to see live engine data.'}
+if(VEH!=='vivaro'){$('readCells').classList.add('hide');$('readSoh').classList.add('hide')}
+if(!EV&&S.tab==='charge')S.tab='drive';
+showTab('drive');all();setStat();showFaults();showTrip();fillHave();showCharges();show12Log();showEff();
 if(savedDev())setTimeout(()=>connect(true),800);
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }

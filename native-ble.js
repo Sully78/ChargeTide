@@ -127,6 +127,15 @@
     Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true, writable: true });
   } catch (e) { window.CT_geoErr = String(e); }
 
+  /* alerts that pop up on the phone */
+  const LN = reg('LocalNotifications');let alertId = 100;
+  window.CT_alert = (title, body) => {
+    (async () => {
+      try { const p = await LN.checkPermissions(); if (p.display !== 'granted') await LN.requestPermissions(); } catch (e) {}
+      try { await LN.schedule({ notifications: [{ id: ++alertId, title, body, smallIcon: 'ic_stat_chargetide' }] }); } catch (e) {}
+    })();
+  };
+
   /* Android Auto: pass the live figures to the car screen */
   const CAR = reg('CarData');
   window.CT_car = {

@@ -1,8 +1,22 @@
 # ChargeTide
 
-Version 1.2
+Version 1.3
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.3
+
+- More than one vehicle: Vauxhall Vivaro-e (and other Stellantis EVs), Hyundai Ioniq 5, Nissan Qashqai 1.6 petrol (2007 to 2013) and other petrol cars on standard OBD. Each vehicle keeps its own trips, charges and settings
+- Picks the vehicle by itself from its ID (VIN), or from the dongle, or from your choice on Set up
+- Petrol cars: fuel level, coolant, revs, fuel use and mpg worked out from engine air flow, miles left from fuel
+- Charging log: start and end %, kWh added, time, and cost at your tariff for home charging. Add the cost for public charges
+- 12 V reading every time the dongle connects, with a 7-day average
+- Mark trips as GRm or personal, with monthly GRm miles and cost
+- Alerts: charge reached, Ready by time while charging, low battery (20% and 10%) or low fuel (15% and 8%)
+- Spreadsheet export of trips, charges and daily figures
+- I have fills in from the last reading when the vehicle is not answering
+- Stops by itself when the vehicle has gone quiet for 5 minutes, even if the dongle stays connected, and gives up on a connection attempt that hangs
+- Test my van is now Test my vehicle
 
 ## New in 1.2
 
