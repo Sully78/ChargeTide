@@ -1,8 +1,15 @@
 # ChargeTide
 
-Version 0.7
+Version 0.8
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 0.8
+
+- Test my van, fault codes and cell reads now wait for the live reading to pause, so they no longer get mixed up
+- Speed comes from the phone's GPS when the van does not give it (the Vivaro-e does not)
+- Tells you when ChargeTide was off screen and reading was paused, and logs whether the screen could be kept on
+- Export and log show the right version
 
 ## New in 0.7
 
