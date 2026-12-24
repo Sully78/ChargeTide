@@ -1,8 +1,12 @@
 # ChargeTide
 
-Version 1.3
+Version 1.3.1
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.3.1
+
+- Driving off counts as unplugged: once the van is moving, any charge in progress is finished and logged, Plugged in at is cleared, and the charging rate is learned from the logged end of the charge
 
 ## New in 1.3
 

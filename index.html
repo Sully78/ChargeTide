@@ -55,7 +55,7 @@ body.ice .evonly{display:none!important}body:not(.ice) .iceonly{display:none!imp
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3.1</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -512,9 +512,9 @@ function showPend(){
   const p=S.pending;$('pend').classList.toggle('hide',!p);
   if(p){const d=new Date(p.t);$('pendTxt').textContent='Charging on '+CHN[p.chg]+' since '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' from '+p.soc+'%. Tell me when you unplug so I can learn your real rate.'}
 }
-function learnFrom(end){
+function learnFrom(end,endT){
   const p=S.pending;S.pending=null;$('unpBox').classList.add('hide');
-  const h=(Date.now()-p.t)/3.6e6,g=end-p.soc;let why='';
+  const h=((endT||Date.now())-p.t)/3.6e6,g=end-p.soc;let why='';
   if(!(end>p.soc))why='the charge did not go up';
   else if(p.chg==='dc'?h<0.15:h<2)why='the charge was too short to be reliable';
   else if(g<5)why='it added less than 5%';
@@ -585,7 +585,7 @@ let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catc
 let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
 function log(s){logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
 showLog();
-const VER='1.3';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.3.1';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' dongle log\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -934,6 +934,17 @@ function showTrip(){
   const mt=(TR.move+TR.coast)/3600;$('trAvg').textContent=mt>0.02?Math.round(TR.mi/mt)+' mph':'–';$('trTop').textContent=TR.top?Math.round(TR.top)+' mph':'–';
   $('trUp').textContent=Math.round(TR.up)+' m';$('trDown').textContent=Math.round(TR.down)+' m';
 }
+/* ---------- driving off: counts as unplugged ---------- */
+function driveOffCheck(spd){
+  if(!EV)return;
+  T.moveN=spd!=null&&spd>5?(T.moveN||0)+1:0;
+  if(T.moveN<3||!($('plug').value||S.pending||CHS))return;   // moving for 3 reads in a row
+  if(CHS)endCharge();
+  const last=CHARGES.length?CHARGES[CHARGES.length-1]:null,same=last&&S.pending&&last.start>=S.pending.t-600000;
+  if(S.pending){if(live.soc!=null)learnFrom(same&&last.socTo!=null?last.socTo:live.soc,same?last.end:Date.now());else S.pending=null}
+  $('plug').value='';S.plugAt=null;save();all();log('Driving off: unplugged, charge finished');
+}
+
 /* ---------- vehicle asleep, charging log, 12 V at start, alerts, GRm ---------- */
 function sleepPark(){
   parked=true;goneAt=0;clearTimeout(retryT);retryAt=0;
@@ -1143,6 +1154,7 @@ async function drivePoll(){
   if(tyresOk&&now-T.lastTyre>60000){T.lastTyre=now;const ty=await tyres();if(ty)showTyres(ty);else tyresOk=false}
   tripStep(now,spd,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null);
   chargeStep(now,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd);
+  driveOffCheck(spd);
   lowCheck(live.soc,[20,10],'battery');
   if(now-T.lastSave>30000){T.lastSave=now;save();saveTrip();saveEff();if(S.tab==='trip')showEff()}
   abrpSend();
