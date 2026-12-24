@@ -55,7 +55,7 @@ body.ice .evonly{display:none!important}body:not(.ice) .iceonly{display:none!imp
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3.2</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3.3</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -563,7 +563,7 @@ function calcC(){
 function all(){showChg();calc();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
-function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log()}catch(e){}window.scrollTo(0,0)}
+function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log()}catch(e){}if(t==='setup')showLog();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t)));
 
 /* ---------- charge screen events ---------- */
@@ -582,12 +582,12 @@ $('have').addEventListener('input',()=>{try{localStorage.setItem(VK('chargetide-
 const live={soc:null,kwhLeft:null,roll:null,soh:null,volt:null,amp:null,spd:null,rpm:null,cool:null,lph:null,fuelPct:null};
 const LOGKEY='chargetide-log',TESTKEY=VK('chargetide-test');
 let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
-let logT=null;function showLog(){$('log').textContent=logLines.join('\n')}
+let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTimeout(()=>{logShowT=null;if(S.tab==='setup')$('log').textContent=logLines.join('\n')},1000)}
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
-function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>400)logLines.splice(0,logLines.length-400);showLog();clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}},500)}
+function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.3.2';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
-const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 400) ===\n'+logLines.join('\n');
+const VER='1.3.3';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
 $('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText());$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
@@ -877,7 +877,7 @@ let noObdSpeed=false;try{noObdSpeed=localStorage.getItem(VK('chargetide-nospeed'
 let connFail='',abrpFail=false;
 const FKEY=VK('chargetide-faults');let faults={};try{faults=JSON.parse(localStorage.getItem(FKEY)||'{}')}catch(e){}
 const saveFaults=()=>{try{localStorage.setItem(FKEY,JSON.stringify(faults))}catch(e){}};
-const activeFaults=()=>Object.entries(faults).filter(([c,f])=>f.now);
+const activeFaults=()=>Object.entries(faults).filter(([c,f])=>f.now&&!f.hidden); // hidden codes stay in the list but leave the bar
 function setStat(){
   const el=$('stat'),act=activeFaults(),fresh=act.some(([c,f])=>!f.ack);
   let cls='st-off',txt='Not connected';
@@ -891,9 +891,10 @@ function setStat(){
 $('stat').addEventListener('click',()=>{const act=activeFaults();if(act.length){act.forEach(([c,f])=>f.ack=true);saveFaults();setStat();showTab('battery');$('faultBox').scrollIntoView()}else showTab('setup')});
 function showFaults(){
   const list=Object.entries(faults).sort((a,b)=>b[1].last-a[1].last);const d=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  $('faultList').innerHTML=list.map(([c,f])=>'<li><span>'+esc(c)+' <small>('+esc(f.where)+')</small><br><small>First seen '+d(f.first)+', last seen '+d(f.last)+'</small></span><b>'+esc(f.now?f.state:'not reported now')+'</b></li>').join('');
-  $('faultSub').textContent=list.length?'Codes stay in this list after you tap the banner, so you can read them later. Vauxhall-only codes may have no public meaning; ask a garage.':'No fault codes seen yet.';
+  $('faultList').innerHTML=list.map(([c,f])=>'<li><span>'+esc(c)+' <small>('+esc(f.where)+')</small><br><small>First seen '+d(f.first)+', last seen '+d(f.last)+'</small><br><button type="button" class="small ghost" data-fc="'+esc(c)+'">'+(f.hidden?'Show in the bar':'Hide from the bar')+'</button></span><b>'+esc(f.now?f.state:'not reported now')+(f.hidden?'<br><small>hidden</small>':'')+'</b></li>').join('');
+  $('faultSub').textContent=list.length?'Codes stay in this list after you tap the banner, so you can read them later. Hide from the bar turns the bar green again for that code only: a new code still turns it red. Vauxhall-only codes may have no public meaning; ask a garage.':'No fault codes seen yet.';
 }
+$('faultList').addEventListener('click',e=>{const b=e.target.closest('button[data-fc]');if(!b)return;const f=faults[b.dataset.fc];if(!f)return;f.hidden=!f.hidden;f.ack=true;saveFaults();showFaults();setStat();log((f.hidden?'Hidden from the bar: ':'Shown in the bar again: ')+b.dataset.fc)});
 async function getFaults(){
   const out=[];let notDone=0;
   await route(ROUTES.obd);const b=parse(await send('03',5000),'43');

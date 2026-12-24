@@ -1,8 +1,13 @@
 # ChargeTide
 
-Version 1.3.2
+Version 1.3.3
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.3.3
+
+- Hide from the bar: each fault code in the list can be hidden from the status bar. It stays in the fault history, and a new code still turns the bar red
+- The dongle log now keeps the last 3000 lines (about 25 minutes of driving), as well as the last 300 events
 
 ## New in 1.3.2
 
