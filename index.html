@@ -55,7 +55,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3.6</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3.7</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -166,14 +166,15 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 .bigtiles small{font-size:18px}
 .bigtiles b span{display:inline;font-size:inherit;color:inherit}
 .bigtiles b.sm{font-size:26px;line-height:1.25;white-space:pre-line}
-.bigtiles>div{position:relative;aspect-ratio:1.42/1;padding:0;overflow:hidden;box-shadow:none!important}
-.bigtiles .lb{position:absolute;top:calc(12.5% + 3px);left:12.5%;right:12.5%;text-align:center;font-size:9px;line-height:15px;white-space:nowrap;overflow:hidden;color:var(--mute);z-index:2}
-.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:30px;font-weight:400;line-height:1;white-space:nowrap;z-index:2}
-.bigtiles .un{position:absolute;left:12.5%;right:calc(12.5% + 2px);top:55%;transform:translateY(-50%);text-align:right;line-height:1;font-style:normal;font-size:7px;color:var(--mute);white-space:nowrap;z-index:2}
-.bigtiles .un::before{content:"\200b";font-size:30px}
+#liveBox .bigtiles{margin:0 -8.5px}
+.bigtiles>div{position:relative;aspect-ratio:1.42/1;padding:0;overflow:hidden;box-shadow:none!important;container-type:inline-size}
+.bigtiles .lb{position:absolute;top:calc(12.5% + 1.8cqw);left:12.5%;right:12.5%;text-align:center;font-size:5.3cqw;line-height:8.8cqw;white-space:nowrap;overflow:hidden;color:var(--mute);z-index:2}
+.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:17.6cqw;font-weight:700;line-height:1;white-space:nowrap;z-index:2}
+.bigtiles .un{position:absolute;left:12.5%;right:calc(12.5% + 1.2cqw);top:55%;transform:translateY(-50%);text-align:right;line-height:1;font-style:normal;font-size:4.1cqw;color:var(--mute);white-space:nowrap;z-index:2}
+.bigtiles .un::before{content:"\200b";font-size:17.6cqw}
 .bigtiles .pf{position:absolute;left:0;right:0;height:0;bottom:50%;background:light-dark(#8a8a8a,#e8e8e8)}
 .bigtiles .pf.dn{bottom:auto;top:50%;background:#639922}.bigtiles .pf.ch{background:#d4a017}
-.bigtiles .pbox{position:absolute;left:12.5%;right:12.5%;top:12.5%;height:75%;background:var(--bg);border-radius:8px;z-index:1}
+.bigtiles .pbox{position:absolute;left:12.5%;right:12.5%;top:12.5%;height:75%;background:var(--bg);border-radius:4.7cqw;z-index:1}
 #tlDir.p-use b,#tlDir.p-idle b{color:var(--ink)}#tlDir.p-regen b{color:#97C459}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
 .tiles div{background:var(--bg);border-radius:10px;padding:10px 12px}
@@ -621,7 +622,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.3.6';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.3.7';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
