@@ -1,8 +1,15 @@
 # ChargeTide
 
-Version 1.3.1
+Version 1.3.2
 
 A simple web app for electric vehicle charging times, real miles left and live battery data.
+
+## New in 1.3.2
+
+- Wakes with the vehicle even with the phone locked (for example under Android Auto): when the phone joins the car's Bluetooth, and by a 12 V check at the dongle every 2 minutes for 12 hours after the vehicle goes off. Above 13.2 V means the vehicle is on and charging its 12 V battery
+- While the vehicle is off, the dongle stays connected but nothing is asked of the vehicle itself, and the phone is allowed to sleep
+- Share log now has a separate list of the last 300 events (connect, stop, wake, trips), as well as the last 400 dongle lines
+- ABRP now gets your GPS position
 
 ## New in 1.3.1
 

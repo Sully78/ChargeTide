@@ -140,7 +140,8 @@
   const CAR = reg('CarData');
   window.CT_car = {
     // the phone's own timer drives reading every 2 seconds, so it keeps pace with the screen off
-    tick(on) { try { CAR.tick({ on: !!on }).catch(() => {}); } catch (e) {} },
+    // slow: every 30 seconds and lets the phone sleep, used while the vehicle is off
+    tick(on, slow) { try { CAR.tick({ on: !!on, slow: !!slow }).catch(() => {}); } catch (e) {} },
     keepScreen(on) { try { CAR.keepScreen({ on: !!on }).catch(() => {}); } catch (e) {} },
     status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
     data(d) {
