@@ -55,7 +55,7 @@ body.ice .evonly{display:none!important}body:not(.ice) .iceonly{display:none!imp
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3.3</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3.4</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -586,7 +586,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.3.3';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.3.4';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -703,6 +703,12 @@ const ROUTES={
   b29b:{key:'b29b',p:'7',cp:'18',h:'DAC0F1',r:'18DAF1C0',fc:'18DAC0F1'},
   obd:{key:'obd',p:'6',h:'7DF',r:null},
   h7e4:{key:'h7e4',p:'6',h:'7E4',r:'7EC',fc:'7E4'},
+  v6a2:{key:'v6a2',p:'6',h:'6A2',r:'682',fc:'6A2'},
+  m6a6:{key:'m6a6',p:'6',h:'6A6',r:'686',fc:'6A6'},
+  c570:{key:'c570',p:'6',h:'590',r:'570',fc:'590'},
+  c490:{key:'c490',p:'6',h:'590',r:'490',fc:'590'},
+  c510:{key:'c510',p:'6',h:'590',r:'510',fc:'590'},
+  copen:{key:'copen',p:'6',h:'590',r:null,fc:'590',hd:true},
 };
 let bmsRoute=null;try{bmsRoute=localStorage.getItem(VK('chargetide-bms'))||null}catch(e){}
 async function req(c,did){await route(c);return parse(await send('22'+did),'62'+did)}
@@ -808,7 +814,7 @@ let testing=false;
 $('btTest').addEventListener('click',()=>{if(testing)return;testing=true;$('btStatus').textContent='Waiting for the live reading to pause...';exclusive(runTest)});
 async function runTest(){
   const L=$('testList');L.innerHTML='';const row=(name,val)=>{L.insertAdjacentHTML('beforeend','<li><span>'+esc(name)+'</span><b>'+esc(val)+'</b></li>')};
-  $('btStatus').textContent='Testing. This takes about a minute. Keep the app open.';log('--- Test my vehicle ---');
+  $('btStatus').textContent='Testing. This takes about two minutes. Keep the app open.';log('--- Test my vehicle ---');
   const z=await send('ATI');row('Dongle answers',z&&!/\?/.test(z)?'Yes':'No reply');
   const v12=await read12();row('12 V battery',v12!=null?v12.toFixed(1)+' V':'No reply');
   await route(ROUTES.obd);const o=await send('0100',5000);row('Vehicle answers basic OBD',parse(o,'4100')?'Yes':'No reply');
@@ -825,6 +831,7 @@ async function runTest(){
     const t=[['Charge %',R.soc,v=>ok(v,0,100)&&v.toFixed(1)+'%'],['Energy left',R.kwh,v=>ok(v,0,120)&&v.toFixed(1)+' kWh'],['Battery voltage',R.volt,v=>ok(v,150,900)&&v.toFixed(0)+' V'],['Battery current',R.amp,v=>ok(v,-600,600)!=null&&v.toFixed(1)+' A'],['Battery health',R.soh,v=>ok(v,50,110)&&v.toFixed(1)+'%'],['Hottest cell temp',R.tmax,v=>ok(v,-30,70)!=null&&v+' °C'],['Coolest cell temp',R.tmin,v=>ok(v,-30,70)!=null&&v+' °C'],['Highest cell',R.vmax,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V'],['Lowest cell',R.vmin,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V']];
     for(const [name,fn,fmt] of t){let v=null;try{v=await fn()}catch(e){}const s=v!=null&&fmt(v);row(name,s||'No reply')}
     if(VEH==='vivaro'){const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply')}
+    if(VEH==='vivaro')await psaProbe(row);
     const s=ok(await R.soh(),50,110);if(s!=null){$('soh').value=s.toFixed(1);save();all()}
   }
   let spd=null;try{spd=ok(await R.speed(),0,250)}catch(e){}row('Speed',spd!=null?spd+' km/h':'No reply (phone GPS will be used)');noObdSpeed=spd==null;try{localStorage.setItem(VK('chargetide-nospeed'),noObdSpeed?'1':'0')}catch(e){}if(noObdSpeed)gps();
@@ -833,6 +840,49 @@ async function runTest(){
   try{localStorage.setItem(TESTKEY,JSON.stringify({when,html:L.innerHTML}))}catch(e){}
   $('btStatus').textContent=(found||!EV)?'Test finished. Anything marked No reply could not be read on your vehicle yet.':'Test finished. The battery module did not answer. Please share the dongle log with me.';
   log('--- Test finished ---');testing=false;
+}
+
+/* extra Stellantis codes found in OBDb and EV scanner notes for the e-208 family; trying them on this vehicle */
+const hex=b=>b?b.map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' '):'';
+const km2mi=v=>Math.round(v*0.621371).toLocaleString('en-GB')+' miles';
+const PSA_PROBES=[
+  ['Odometer (battery module)','bms','D49C',b=>km2mi(dec(b,{len:32,div:1024}))],
+  ['Outside temperature','v6a2','D434',b=>dec(b,{len:8,sign:true})+' °C'],
+  ['Outside temperature (2nd code)','v6a2','D414',b=>dec(b,{len:16,sign:true})+' °C'],
+  ['Power state','v6a2','D818',b=>({0:'Off',3:'Ready',4:'High voltage on, not Ready (charging?)'})[b[0]]||('value '+b[0])],
+  ['Ready','v6a2','D4C0',b=>b[0]===3?'Ready':'value '+b[0]],
+  ['Hottest battery temp (main computer)','v6a2','D8F0',null],
+  ['Coolest battery temp (main computer)','v6a2','D8F1',null],
+  ['Motor temperature','v6a2','D8CD',b=>dec(b,{len:16,sign:true})+' °C'],
+  ['Motor coolant inlet','v6a2','D8D6',b=>dec(b,{len:16,sign:true})+' °C'],
+  ['Drive system coolant','v6a2','D8F9',b=>dec(b,{len:16,sign:true,div:10}).toFixed(1)+' °C'],
+  ['On-board charger temp','v6a2','D8E1',b=>dec(b,{len:16,sign:true})+' °C'],
+  ['DC-DC converter temp','v6a2','D8CE',b=>dec(b,{len:16,sign:true})+' °C'],
+  ['12 V battery temp','v6a2','D496',b=>dec(b,{len:16,div:2})+' °C'],
+  ['Inverter temp','m6a6','DC6A',b=>dec(b,{len:16,sign:true,div:64}).toFixed(1)+' °C'],
+  ['Battery insulation','bms','D47A',b=>Math.round(dec(b,{len:32})).toLocaleString('en-GB')+' kOhm'],
+  ['Max charge power, 10 s','bms','D871',b=>dec(b,{len:32,div:128,add:-500}).toFixed(1)+' kW'],
+  ['Max charge power, 30 s','bms','D872',b=>dec(b,{len:32,div:128,add:-500}).toFixed(1)+' kW'],
+  ['Max drive power, 10 s','bms','D873',b=>dec(b,{len:32,div:128,add:-500}).toFixed(1)+' kW'],
+  ['Max drive power, 30 s','bms','D874',b=>dec(b,{len:32,div:128,add:-500}).toFixed(1)+' kW'],
+  ['Lifetime energy in/out','bms','D42E',null],
+];
+const CHG_PROBES=[['Charge cable','D854'],['Charge cable (2nd code)','D855'],['Charging state','D8AA'],['12 V (charger)','D822'],['12 V (charger, 2nd)','D80C'],['Mains voltage','D82B']];
+let psaRes={};
+async function psaProbe(row){
+  row('Extra codes','Trying 26 more. Not tested on your vehicle before, so treat values as unconfirmed.');
+  for(const [name,rk,did,fmt] of PSA_PROBES){let b=null;try{b=rk==='bms'?await bms(did):await req(ROUTES[rk],did)}catch(e){}
+    let v='No reply';if(b&&b.length){let d=null;try{d=fmt&&fmt(b)}catch(e){}v=(d&&!/NaN|undefined|null/.test(d)?d+' · ':'')+'raw '+hex(b)}
+    psaRes[rk+' '+did]=b?hex(b):null;row(name,v);log('Probe '+rk+' 22'+did+': '+(b?hex(b):'no reply'))}
+  // the charger: its reply address is not published, so try the likely ones
+  let cr=null;try{cr=localStorage.getItem(VK('chargetide-chgroute'))}catch(e){}
+  const order=[...new Set([cr,'c570','c490','c510','copen'].filter(Boolean))];let got=null;
+  for(const k of order){let b=null;try{b=await req(ROUTES[k],'D854')}catch(e){}if(b&&b.length){got=k;break}}
+  if(!got){row('Charger module','No reply on any address tried');for(const [n] of CHG_PROBES)row(n,'No reply');}
+  else{try{localStorage.setItem(VK('chargetide-chgroute'),got)}catch(e){}row('Charger module','Found ('+got+')');
+    for(const [name,did] of CHG_PROBES){let b=null;try{b=await req(ROUTES[got],did)}catch(e){}psaRes[got+' '+did]=b?hex(b):null;row(name,b&&b.length?'raw '+hex(b):'No reply');log('Probe '+got+' 22'+did+': '+(b?hex(b):'no reply'))}}
+  try{const h=JSON.parse(localStorage.getItem('chargetide-probes')||'[]');h.push({when:new Date().toISOString(),res:psaRes});localStorage.setItem('chargetide-probes',JSON.stringify(h.slice(-10)))}catch(e){}
+  row('Tip','Run the test twice: once plugged in, once unplugged. Then send me the dongle log.');
 }
 
 /* fault codes, read only */
