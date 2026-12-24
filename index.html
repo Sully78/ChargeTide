@@ -55,7 +55,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3.5</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3.6</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -166,6 +166,15 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 .bigtiles small{font-size:18px}
 .bigtiles b span{display:inline;font-size:inherit;color:inherit}
 .bigtiles b.sm{font-size:26px;line-height:1.25;white-space:pre-line}
+.bigtiles>div{position:relative;aspect-ratio:1.42/1;padding:0;overflow:hidden;box-shadow:none!important}
+.bigtiles .lb{position:absolute;top:calc(12.5% + 3px);left:12.5%;right:12.5%;text-align:center;font-size:9px;line-height:15px;white-space:nowrap;overflow:hidden;color:var(--mute);z-index:2}
+.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:30px;font-weight:400;line-height:1;white-space:nowrap;z-index:2}
+.bigtiles .un{position:absolute;left:12.5%;right:calc(12.5% + 2px);top:55%;transform:translateY(-50%);text-align:right;line-height:1;font-style:normal;font-size:7px;color:var(--mute);white-space:nowrap;z-index:2}
+.bigtiles .un::before{content:"\200b";font-size:30px}
+.bigtiles .pf{position:absolute;left:0;right:0;height:0;bottom:50%;background:light-dark(#8a8a8a,#e8e8e8)}
+.bigtiles .pf.dn{bottom:auto;top:50%;background:#639922}.bigtiles .pf.ch{background:#d4a017}
+.bigtiles .pbox{position:absolute;left:12.5%;right:12.5%;top:12.5%;height:75%;background:var(--bg);border-radius:8px;z-index:1}
+#tlDir.p-use b,#tlDir.p-idle b{color:var(--ink)}#tlDir.p-regen b{color:#97C459}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
 .tiles div{background:var(--bg);border-radius:10px;padding:10px 12px}
 .tiles span{display:block;font-size:14px;color:var(--mute)}
@@ -179,7 +188,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 .p-regen{box-shadow:inset 6px 0 #10b981}.p-regen b{color:#10b981}
 .p-idle{box-shadow:inset 6px 0 #6b7785}.p-idle b{color:#6b7785}
 .p-chg{box-shadow:inset 6px 0 #d4a017}.p-chg b{color:#d4a017}
-.sp-red{background:#d1242f!important}.sp-red span,.sp-red b,.sp-red small{color:#fff!important}
+.sp-red b{color:#d1242f!important}
 .recs{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}.recs td,.recs th{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.recs small{display:block;color:var(--mute)}
 .tyres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;text-align:center}
 .tyres div{background:var(--bg);border-radius:10px;padding:10px}
@@ -188,10 +197,10 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 <div id="t-drive" class="hide">
   <section id="liveBox">
     <div class="bigtiles">
-      <div id="tlSpd"><span>Speed (GPS)</span><b><span id="gpsMph">–</span><small> mph</small></b></div>
-      <div><span>Miles left</span><b id="lvMiles">–</b></div>
-      <div id="tlSoc"><span id="lbSoc">Battery</span><b id="lvSoc">–</b></div>
-      <div id="tlDir"><span id="lbDir">Power</span><b id="lvDir" class="sm">–</b></div>
+      <div id="tlSpd"><span class="lb">Speed (GPS)</span><b id="gpsMph">–</b><i class="un">mph</i></div>
+      <div><span class="lb">Distance remaining</span><b id="lvMiles">–</b><i class="un">miles</i></div>
+      <div id="tlSoc"><span class="lb" id="lbSoc">Battery</span><b id="lvSoc">–</b><i class="un">%</i></div>
+      <div id="tlDir"><i class="pf" id="pFill"></i><i class="pbox"></i><span class="lb" id="lbDir">Power</span><b id="lvDir">–</b><i class="un" id="unDir">kW</i></div>
     </div>
     <p class="sub" id="lvSub" style="margin-top:10px"></p>
     <p class="warn" id="lvWarn"></p>
@@ -612,7 +621,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.3.5';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.3.6';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -1269,8 +1278,8 @@ async function drivePoll(){
 function liveUI(spd,inst){
   if(!EV){
     if(connected){const left=iceLeft(),mpl=useMpk();
-      $('lvMiles').textContent=left!=null?left:'–';$('lvSoc').textContent=live.fuelPct!=null?Math.round(live.fuelPct)+'%':'–';
-      $('lvDir').textContent=live.lph==null?'–':(spd||0)>3?Math.round((spd*0.621371)/live.lph*4.54609)+' mpg':live.lph.toFixed(1)+' L/h\nidle';
+      $('lvMiles').textContent=left!=null?left:'–';$('lvSoc').textContent=live.fuelPct!=null?Math.round(live.fuelPct):'–';
+      {const mv=(spd||0)>3;$('lvDir').textContent=live.lph==null?'–':mv?Math.round((spd*0.621371)/live.lph*4.54609):live.lph.toFixed(1);$('unDir').textContent=mv?'mpg':'L/h';$('pFill').style.height='0'}
       $('lvSub').textContent=(live.fuelPct!=null?(live.fuelPct/100*pos('tank',50)).toFixed(0)+' litres left of '+pos('tank',50)+'. ':'This car does not report its fuel level. ')+'Using '+Math.round(mpl*4.54609)+' mpg, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
       $('lvWarn').textContent=live.fuelPct!=null&&live.fuelPct<=15?'Fuel is low.':'';
     }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');$('lvSub').textContent='Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
@@ -1282,12 +1291,11 @@ function liveUI(spd,inst){
     $('lvMiles').textContent=Math.round(k*use);
     $('lvSub').textContent=k.toFixed(1)+' kWh left. Using '+use.toFixed(2)+' miles per kWh, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
     const to10=(k-0.1*kwh())*use;$('lvWarn').textContent=live.soc<=25?'At this rate you will reach 10% in about '+Math.max(0,Math.round(to10))+' miles.':'';
-    $('lvSoc').textContent=live.soc.toFixed(0)+'%';tone($('lvSoc'),live.soc<=10?'c-red':live.soc<=20?'c-amb':'c-ok');
-    {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;$('lvDir').textContent=kw==null?'–':kw<-0.5?((spd||0)>2?'Regen\n':'Charging\n')+Math.abs(kw).toFixed(1)+' kW':kw>0.5?'Using\n'+kw.toFixed(1)+' kW':'Idle';
-     tone($('lvDir'),kw==null?'':kw<-0.5?((spd||0)>2?'p-regen':'p-chg'):kw>0.5?'p-use':'p-idle')}
+    $('lvSoc').textContent=live.soc.toFixed(0);tone($('lvSoc'),live.soc<=10?'c-red':live.soc<=20?'c-amb':'c-ok');
+    {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;powTile(kw,spd)}
     $('lvInst').textContent=inst==null?'–':inst==='Regen'?'Regen':inst.toFixed(1)+' mi/kWh';
     $('bVolt').textContent=live.volt!=null?live.volt.toFixed(0)+' V':'–';$('bAmp').textContent=live.amp!=null?live.amp.toFixed(0)+' A':'–';
-  }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');tone($('lvSoc'),'');tone($('lvDir'),'');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+  }else{['lvMiles','lvSoc'].forEach(i=>$(i).textContent='–');powTile(null);tone($('lvSoc'),'');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
   showTrip();showRange();
 }
 function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x.toFixed(1)+' bar':'–';$('tFL').textContent=f(t.FL);$('tFR').textContent=f(t.FR);$('tRL').textContent=f(t.RL);$('tRR').textContent=f(t.RR);$('tyreSub').textContent='Read from the vehicle at '+tnow()+'.'}
@@ -1320,6 +1328,14 @@ async function batteryPoll(){
   recSave();if(S.tab==='battery')showRecs();
 }
 /* colours: traffic lights on standard values; temperatures ice blue to fire red */
+const PMAX_DRV=100,PMAX_REG=50;
+function powTile(kw,spd){const f=$('pFill'),v=$('lvDir');$('unDir').textContent='kW';
+  if(kw==null){v.textContent='–';f.style.height='0';tone(v,'');return}
+  const a=Math.abs(kw),dir=kw>0.5?1:kw<-0.5?-1:0,chg=dir<0&&(spd||0)<=2;
+  v.textContent=dir===0?'0':a<10?a.toFixed(1):String(Math.round(a));
+  f.classList.toggle('dn',dir<0);f.classList.toggle('ch',chg);
+  f.style.height=dir===0?'0':(Math.min(1,a/(dir>0?PMAX_DRV:PMAX_REG))*50).toFixed(1)+'%';
+  tone(v,dir>0?'p-use':dir<0?(chg?'p-chg':'p-regen'):'p-idle')}
 function tone(el,c){const d=el&&el.parentElement;if(!d)return;d.classList.remove('c-ok','c-amb','c-red','c-ice','c-hot','p-use','p-regen','p-idle','p-chg');if(c)d.classList.add(c)}
 const tcol=t=>t==null?'':t<5?'c-ice':t>45?'c-hot':t>=35?'c-amb':'';
 /* outside temperature and odometer: Vivaro-e codes confirmed on Matthew's van (6A2 D414, battery D49C) */
