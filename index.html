@@ -55,7 +55,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3.8</p>
+<p class="note" style="margin:0" id="verLine">Version 1.3.9</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -77,6 +77,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
     <h2>Miles left now</h2>
     <p class="big" id="mlNow">–</p>
     <p class="sub" id="mlNowSub"></p>
+    <p class="sub" id="cableLine"></p>
   </section>
 
   <label>Charger</label>
@@ -169,7 +170,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 #liveBox .bigtiles{margin:0 -8.5px}
 .bigtiles>div{position:relative;aspect-ratio:1.42/1;padding:0;overflow:hidden;box-shadow:none!important;container-type:inline-size}
 .bigtiles .lb{position:absolute;top:calc(12.5% + 1.8cqw);left:12.5%;right:12.5%;text-align:center;font-size:5.3cqw;line-height:8.8cqw;white-space:nowrap;overflow:hidden;color:var(--mute);z-index:2}
-.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:17.6cqw;font-weight:800;line-height:1;white-space:nowrap;z-index:2}
+.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:17.6cqw;font-weight:840;line-height:1;white-space:nowrap;z-index:2}
 .bigtiles .un{position:absolute;left:12.5%;right:calc(12.5% + 1.2cqw);top:55%;transform:translateY(-50%);text-align:right;line-height:1;font-style:normal;font-size:4.1cqw;color:var(--mute);white-space:nowrap;z-index:2}
 .bigtiles .un::before{content:"\200b";font-size:17.6cqw}
 .bigtiles .pf{position:absolute;left:0;right:0;height:0;bottom:50%;background:light-dark(#8a8a8a,#e8e8e8)}
@@ -376,6 +377,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <p class="note" id="screenNote">Keep ChargeTide on screen while driving. Android pauses web apps when the screen goes off or another app is in front. While the dongle is connected, ChargeTide keeps the screen on.</p>
     <button id="btConnect" type="button">Connect dongle</button>
     <button id="btTest" type="button" class="ghost hide">Test my vehicle</button>
+    <button id="btMode" type="button" class="ghost hide">Drive mode check</button>
     <p class="sub" id="btStatus" style="margin-top:10px"></p>
     <p class="note" id="testWhen" style="margin:8px 0 0"></p>
     <ul class="chk" id="testList"></ul>
@@ -622,7 +624,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.3.8';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.3.9';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -650,13 +652,15 @@ async function pickChars(srv){
     if(nc&&wc){log('Using '+s.uuid.slice(0,8)+' notify '+nc.uuid.slice(0,8)+' write '+wc.uuid.slice(0,8));return [nc,wc]}}
   return [null,null];
 }
-const DEVKEY='chargetide-dev';let userStop=false,retryT=null,connecting=false;
+const DEVKEY='chargetide-dev',STOPKEY='chargetide-stopped';let userStop=false;try{userStop=localStorage.getItem(STOPKEY)==='1'}catch(e){}
+function setStop(on){userStop=on;try{on?localStorage.setItem(STOPKEY,'1'):localStorage.removeItem(STOPKEY)}catch(e){}}
+let retryT=null,connecting=false;
 function savedDev(){try{return JSON.parse(localStorage.getItem(DEVKEY)||'null')}catch(e){return null}}
 let retryAt=0,goneAt=0,parked=false,parkedAt=0,userStopAt=0,connStart=0,connTry=0;
 function retryLater(){clearTimeout(retryT);retryAt=0;if(userStop||parked||connected||!window.CT_NATIVE||!savedDev())return;if(!goneAt)goneAt=Date.now();retryAt=Date.now()+10000;if(window.CT_car&&CT_car.tick)CT_car.tick(true);retryT=setTimeout(()=>{if(!connected&&!connecting){retryAt=0;connect(true)}},10000)}
 async function connect(auto){
   if(!navigator.bluetooth){if(!auto)$('btStatus').textContent='This browser cannot use Bluetooth. Use Chrome on Android or a computer.';return}
-  if(connecting||connected)return;connecting=true;connStart=Date.now();const myTry=++connTry;if(auto&&!goneAt)goneAt=Date.now();setStat();
+  if(connecting||connected)return;if(auto&&userStop)return;if(!auto)setStop(false);connecting=true;connStart=Date.now();const myTry=++connTry;if(auto&&!goneAt)goneAt=Date.now();setStat();
   try{
     if(auto){
       const sd=savedDev();if(!sd){connecting=false;return}
@@ -671,7 +675,6 @@ async function connect(auto){
       try{localStorage.setItem(DEVKEY,JSON.stringify({id:dev.id,name:dev.name||''}))}catch(e){}
       log('Chosen: '+(dev.name||'(no name)'));
     }
-    userStop=false;
     if(!dev._ct){dev._ct=1;dev.addEventListener('gattserverdisconnected',onGone)}
     $('btStatus').textContent='Connecting to '+(dev.name||'dongle')+'...';
     const srv=await dev.gatt.connect();
@@ -689,9 +692,11 @@ async function connect(auto){
       if(v!=null&&v>=13.2){parked=true;await wakeUp('dongle found, 12 V at '+v.toFixed(1)+' V');}
       else{log('Dongle found, 12 V at '+(v!=null?v.toFixed(1)+' V':'?')+': vehicle still off');setStat();return}}
     if(await detectVehicle())return;
+    if(VEH==='vivaro'&&!parked){const v=await read12();let ps=null;try{const b=await req(ROUTES.v6a2,'D818');ps=b&&b.length?b[0]:null}catch(e){}
+      if(v!=null&&v<13.2&&ps!==3&&ps!==4){log('Van is off at connect (12 V '+v.toFixed(1)+' V, power state '+(ps==null?'no reply':ps)+'): not reading, waiting for it to wake');connecting=false;$('btConnect').textContent='Disconnect dongle';sleepPark(true);return}}
     let tested=false;try{tested=!!localStorage.getItem(TESTKEY)}catch(e){}
     $('btStatus').textContent='Connected to '+(dev.name||'dongle')+'.'+(tested?'':' Tap Test my vehicle the first time.');
-    connFail='';$('btConnect').textContent='Disconnect dongle';$('btTest').classList.remove('hide');
+    connFail='';$('btConnect').textContent='Disconnect dongle';$('btTest').classList.remove('hide');if(VEH==='vivaro')$('btMode').classList.remove('hide');
     T.connAt=Date.now();T.lastAnswer=0;
     if(TR.lastT&&Date.now()-TR.lastT>300000)endTrip('vehicle was off for 5 minutes or more');
     goneAt=0;parked=false;retryAt=0;keepScreen();gps();
@@ -701,8 +706,8 @@ async function connect(auto){
     if(auto){log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
     $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
 }
-function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
-function stopDongle(){userStop=true;userStopAt=Date.now();parked=false;clearTimeout(retryT);retryAt=0;goneAt=0;if(window.CT_car&&CT_car.tick)CT_car.tick(false);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
+function onGone(){connected=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btMode').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
+function stopDongle(){setStop(true);log('Stopped: no reconnecting, no 12 V checks and no waking on car Bluetooth until you tap Connect dongle');userStopAt=Date.now();parked=false;clearTimeout(retryT);retryAt=0;goneAt=0;if(window.CT_car&&CT_car.tick)CT_car.tick(false);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
 $('btConnect').addEventListener('click',()=>{if(connected&&dev)stopDongle();else connect(false)});
 let stopT=0;function stopFromNote(){const n=Date.now();if(n-stopT<3000)return;stopT=n;log('Stop tapped on the notification');stopDongle()}
 window.CT_stopNow=stopFromNote;
@@ -845,6 +850,20 @@ $('vehSel').addEventListener('change',()=>{const v=$('vehSel').value;if(!PROF[v]
 /* test my vehicle */
 let testing=false;
 $('btTest').addEventListener('click',()=>{if(testing)return;testing=true;$('btStatus').textContent='Waiting for the live reading to pause...';exclusive(runTest)});
+$('btMode').addEventListener('click',()=>{if(testing)return;testing=true;$('btStatus').textContent='Waiting for the live reading to pause...';exclusive(runMode)});
+async function runMode(){
+  const L=$('testList');L.innerHTML='';const row=(name,val)=>{L.insertAdjacentHTML('beforeend','<li><span>'+esc(name)+'</span><b>'+esc(val)+'</b></li>')};
+  const v=await read12();let rd=null;try{rd=await req(ROUTES.v6a2,'D818')}catch(e){}
+  if(!rd||rd[0]!==3||v==null||v<13){row('Drive mode check','Skipped: the van needs to be in Ready with 12 V at 13 V or more (now '+(v!=null?v.toFixed(1)+' V':'unknown')+'). Start it, wait 30 seconds, try again.');testing=false;$('btStatus').textContent='';return}
+  log('--- Drive mode check ---');$('btStatus').textContent='Parked in Ready: press the drive mode button now, about every 10 seconds, through Eco, Normal and Power. Runs for 45 seconds.';
+  const seen={},t0=Date.now();
+  while(Date.now()-t0<45000){
+    for(const did of ['D873','D874']){let b=null;try{b=await bms(did)}catch(e){}if(!b||!b.length)continue;const kw=dec(b,{len:32,div:128,add:-500}).toFixed(1),k=did+' '+kw;
+      if(!seen[k]){seen[k]=1;const lb=(did==='D873'?'Max drive power, 10 s':'Max drive power, 30 s');row(lb+' at '+tnow(),kw+' kW (raw '+hex(b)+')');log('Mode check 22'+did+': '+kw+' kW raw '+hex(b))}}
+    await new Promise(r=>setTimeout(r,3000))}
+  const n=Object.keys(seen).length;row('Result',n>2?'The power limit changed as you pressed the button, so the drive mode can be read this way. Share the log with me.':'No change seen. The drive mode is not shown by these two codes. Share the log with me.');
+  $('btStatus').textContent='Drive mode check finished.';log('--- Drive mode check finished ---');testing=false;
+}
 async function runTest(){
   const L=$('testList');L.innerHTML='';const row=(name,val)=>{L.insertAdjacentHTML('beforeend','<li><span>'+esc(name)+'</span><b>'+esc(val)+'</b></li>')};
   $('btStatus').textContent='Testing. This takes about two minutes. Keep the app open.';log('--- Test my vehicle ---');
@@ -901,7 +920,8 @@ let psaRes={};
 async function psaProbe(row){
   // only with the vehicle fully started: the 24 Dec test upset the van while it was starting with a low 12 V
   const v=await read12();let rd=null;try{rd=await req(ROUTES.v6a2,'D818')}catch(e){}const ready=rd&&(rd[0]===3||rd[0]===4); // 3 Ready, 4 high voltage on (charging)
-  if(!ready||v==null||v<13){row('Extra codes','Skipped: '+(!ready?'the vehicle is not fully on (Ready, or charging). ':'')+(v==null||v<13?'12 V is '+(v!=null?v.toFixed(1)+' V':'unknown')+', needs 13 V or more. ':'')+'Start the vehicle, wait 30 seconds, then test again.');log('Extra codes skipped: ready='+!!ready+' 12V='+v);return}
+  const need=rd&&rd[0]===4?12.6:13; // charging: 12.6 V is enough
+  if(!ready||v==null||v<need){row('Extra codes','Skipped: '+(!ready?'the vehicle is not fully on (Ready, or charging). ':'')+(v==null||v<need?'12 V is '+(v!=null?v.toFixed(1)+' V':'unknown')+', needs '+need.toFixed(1)+' V or more'+(need<13?' while charging':'')+'. ':'')+'Start the vehicle, wait 30 seconds, then test again.');log('Extra codes skipped: ready='+!!ready+' 12V='+v);return}
   row('Extra codes','Trying '+(PSA_PROBES.length+CHG_PROBES.length)+' more, one at a time. Outside temperature and odometer are confirmed on your van; the rest are not.');
   const gap=()=>new Promise(r=>setTimeout(r,150));
   for(const [name,rk,did,fmt] of PSA_PROBES){let b=null;try{b=rk==='bms'?await bms(did):await req(ROUTES[rk],did)}catch(e){}await gap();
@@ -959,7 +979,7 @@ const activeFaults=()=>Object.entries(faults).filter(([c,f])=>f.now&&!f.hidden);
 function setStat(){
   const el=$('stat'),act=activeFaults(),fresh=act.some(([c,f])=>!f.ack);
   let cls='st-off',txt='Not connected';
-  if(parked){cls='st-off';txt='Vehicle off: waiting for it to wake'}else if(connected){cls='st-ok';txt='Connected'}else if(connecting||(retryT&&savedDev()&&!userStop)){cls='st-wait';txt='Connecting'}
+  if(userStop&&!connected&&!connecting){cls='st-off';txt='Stopped: tap Connect dongle to start'}else if(parked){cls='st-off';txt='Vehicle off: waiting for it to wake'}else if(connected){cls='st-ok';txt='Connected'}else if(connecting||(retryT&&savedDev()&&!userStop)){cls='st-wait';txt='Connecting'}
   if(connFail&&!connected){cls='st-bad';txt='Failed: '+connFail}
   else if(abrpFail&&connected){cls='st-bad';txt='Connected, ABRP sends failing'}
   if(act.length){cls='st-bad';txt=(fresh?'New fault: ':'Fault: ')+act.map(([c])=>c).join(', ')+' · '+(parked?'Vehicle off':connected?'Connected':txt)}
@@ -1030,16 +1050,16 @@ function driveOffCheck(spd){
 }
 
 /* ---------- vehicle asleep, charging log, 12 V at start, alerts, GRm ---------- */
-function sleepPark(){
+function sleepPark(atConnect){
   parked=true;parkedAt=Date.now();T.lastProbe=Date.now();goneAt=0;clearTimeout(retryT);retryAt=0;
-  endTrip(EV?'vehicle asleep for 5 minutes':'car off for 5 minutes');if(CHS)endCharge();
-  log('No answer from the vehicle for 5 minutes: trip saved, background reading stopped. Watching for the vehicle to wake: 12 V check every 2 minutes for 12 hours, and when the phone joins the car\'s Bluetooth');
+  if(!atConnect){endTrip(EV?'vehicle asleep for 5 minutes':'car off for 5 minutes');if(CHS)endCharge()}
+  log((atConnect?'Vehicle off at connect: no readings taken.':'No answer from the vehicle for 5 minutes: trip saved, background reading stopped.')+' Watching for the vehicle to wake: 12 V check every 2 minutes for 12 hours, and when the phone joins the car\'s Bluetooth');
   if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);
   Object.keys(live).forEach(k=>live[k]=null);try{liveUI();fillHave()}catch(e){}setStat();
 }
 // while parked: a 12 V reading at the dongle only (no request to the vehicle itself), every 2 minutes
 function parkedProbe(n,why){
-  if(!parked)return;
+  if(!parked||userStop)return;
   if(n-parkedAt>12*3600e3&&why!=='bt'){if(!T.probeOff){T.probeOff=true;log('Parked for 12 hours: stopped checking. Open ChargeTide, or the car Bluetooth connecting, starts it again');if(window.CT_car&&CT_car.tick)CT_car.tick(false)}return}
   if(why!=='bt'&&n-(T.lastProbe||0)<120000)return;T.lastProbe=n;
   if(connecting){if(connStart&&n-connStart>25000){connTry++;connecting=false;try{if(dev&&dev.gatt)dev.gatt.disconnect()}catch(e){}}return}
@@ -1055,7 +1075,6 @@ async function wakeUp(why){
 // the phone joined a Bluetooth device (the car, usually): look straight away
 window.CT_carBt=name=>{
   log('Phone connected to Bluetooth: '+(name||'a device'));
-  if(userStop&&Date.now()-userStopAt>600000){userStop=false}
   if(userStop)return;
   if(parked){if(T.probeOff){T.probeOff=false;parkedAt=Date.now();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true)}parkedProbe(Date.now(),'bt')}
   else if(!connected&&!connecting&&savedDev()){goneAt=0;connect(true)}
@@ -1180,11 +1199,15 @@ let wl=null;async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await 
 let hiddenAt=null;
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
+  if(window.CT_NATIVE&&window.CT_fg===false)return; // the app keeps its page awake in the background; only act when it is really back on screen
+  onBack()});
+window.CT_back=()=>{if(document.visibilityState==='visible')onBack()};
+function onBack(){
   keepScreen();
   if(parked&&connected){wakeUp('back on screen')}
-  else if(window.CT_NATIVE&&!connected&&!connecting&&savedDev()&&(parked||!retryAt)){parked=false;goneAt=0;userStop=false;log('Back on screen: reconnecting');connect(true)}
+  else if(window.CT_NATIVE&&!connected&&!connecting&&savedDev()&&!userStop&&(parked||!retryAt)){parked=false;goneAt=0;log('Back on screen: reconnecting');connect(true)}
   if(connected&&!window.CT_NATIVE){if(hiddenAt){const m=Math.round((Date.now()-hiddenAt)/60000);log('Back on screen after '+m+' min. Reading paused while off screen.');T.last=null;T.prevKwh=null;if(m>=1)$('btStatus').textContent='ChargeTide was off screen for '+m+' min, so nothing was read then. Android pauses web apps when the screen is off or another app is open.'}}
-  hiddenAt=null});
+  hiddenAt=null}
 let gpsId=null,gpsPrev=null;
 let gpsSeen=0;
 function showGpsSpeed(c){if(c.altitude!=null&&(c.altitudeAccuracy==null||c.altitudeAccuracy<20)){if(altRef==null)altRef=c.altitude;else if(c.altitude-altRef>=3){TR.up+=c.altitude-altRef;altRef=c.altitude}else if(altRef-c.altitude>=3){TR.down+=altRef-c.altitude;altRef=c.altitude}}
@@ -1203,7 +1226,7 @@ window.CT_tick=()=>{
   if(parked){parkedProbe(n);return}
   if(connected){const quiet=n-(T.lastAnswer||T.connAt||n);if(quiet>300000&&document.visibilityState!=='visible'&&!parked){sleepPark();return}pollOnce();return}
   if(connecting&&connStart&&n-connStart>25000){connTry++;connecting=false;log('Connecting took too long: trying again shortly');try{if(dev&&dev.gatt)dev.gatt.disconnect()}catch(e){}retryLater();setStat()}
-  if(goneAt&&n-goneAt>300000&&!parked&&document.visibilityState!=='visible'){parked=true;parkedAt=n;T.lastProbe=n;goneAt=0;connTry++;connecting=false;clearTimeout(retryT);if(CHS)endCharge();retryAt=0;endTrip('vehicle off for 5 minutes');log('Dongle not found for 5 minutes: trip saved, background reading stopped. Trying again every 2 minutes for 12 hours');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);setStat();return}
+  if(goneAt&&n-goneAt>300000&&!parked&&(window.CT_fg===false||document.visibilityState!=='visible')){parked=true;parkedAt=n;T.lastProbe=n;goneAt=0;connTry++;connecting=false;clearTimeout(retryT);if(CHS)endCharge();retryAt=0;endTrip('vehicle off for 5 minutes');log('Dongle not found for 5 minutes: trip saved, background reading stopped. Trying again every 2 minutes for 12 hours');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);setStat();return}
   if(retryAt&&n>=retryAt&&!connecting){retryAt=0;connect(true)}
 };
 async function loop(){
@@ -1314,7 +1337,9 @@ async function batteryPoll(){
   $('batNo').classList.add('hide');$('batBox').classList.remove('hide');
   const now=Date.now();
   if(!EV){if(now-(T.last12||0)>60000){T.last12=now;show12(await read12())}return}
-  if(now-(T.last12||0)>60000){T.last12=now;show12(await read12())}
+  if(now-(T.last12||0)>60000){T.last12=now;T.v12=await read12();show12(T.v12)}
+  if(VEH==='vivaro'&&T.v12!=null&&T.v12>=12.6&&now-(T.lastCable||0)>60000){T.lastCable=now;let b=null;try{b=await req(ROUTES.c58f,'D854')}catch(e){}
+    $('cableLine').textContent='Charge cable code: '+(b&&b.length?'value '+b[0]+' (raw '+hex(b)+')':'no reply')+' at '+tnow()+'. Not yet confirmed which value means plugged in.';if(b)log('Cable code 22D854: '+hex(b))}
   if(now-T.lastBat>60000){T.lastBat=now;const s=ok(await R.soh(),50,110);if(s!=null){$('bSoh').textContent=s.toFixed(1)+'%';tone($('bSoh'),s>=80?'c-ok':'c-amb');rec('soh',s);$('soh').value=s.toFixed(1);save()}}
   const k=ok(await R.kwh(),0,kwhNew()*1.1);if(k!=null)$('bKwh').textContent=k.toFixed(1)+' kWh';
   if(VEH==='vivaro'&&k!=null&&now-(T.connAt||0)>60000&&now-(T.lastOut||0)>60000){T.lastOut=now;await outOdo()}
@@ -1424,7 +1449,7 @@ if(!EV){$('lbTrMpk').textContent='mpg';$('navBat').textContent='Engine';$('batH'
 if(VEH!=='vivaro'){$('readCells').classList.add('hide');$('readSoh').classList.add('hide')}
 if(!EV&&S.tab==='charge')S.tab='drive';
 showTab('drive');all();setStat();showFaults();showTrip();fillHave();showCharges();show12Log();showEff();
-if(savedDev())setTimeout(()=>connect(true),800);
+if(savedDev()&&!userStop)setTimeout(()=>connect(true),800);if(userStop)log('Stopped earlier: tap Connect dongle to start again');
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
