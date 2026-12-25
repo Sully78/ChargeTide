@@ -55,7 +55,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 </style>
 <h1>ChargeTide</h1>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.3.9</p>
+<p class="note" style="margin:0" id="verLine">Version 1.4.0</p>
 <nav aria-label="Screens">
   <button type="button" data-t="drive">Drive</button>
   <button type="button" data-t="battery" id="navBat">Battery</button>
@@ -170,10 +170,11 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 #liveBox .bigtiles{margin:0 -8.5px}
 .bigtiles>div{position:relative;aspect-ratio:1.42/1;padding:0;overflow:hidden;box-shadow:none!important;container-type:inline-size}
 .bigtiles .lb{position:absolute;top:calc(12.5% + 1.8cqw);left:12.5%;right:12.5%;text-align:center;font-size:5.3cqw;line-height:8.8cqw;white-space:nowrap;overflow:hidden;color:var(--mute);z-index:2}
-.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:17.6cqw;font-weight:840;line-height:1;white-space:nowrap;z-index:2}
+.bigtiles>div>b{position:absolute;left:12.5%;right:12.5%;top:55%;transform:translateY(-50%);text-align:center;font-size:var(--nf,17.6cqw);font-weight:840;line-height:1;white-space:nowrap;z-index:2}
 .bigtiles .un{position:absolute;left:12.5%;right:calc(12.5% + 1.2cqw);top:55%;transform:translateY(-50%);text-align:right;line-height:1;font-style:normal;font-size:4.1cqw;color:var(--mute);white-space:nowrap;z-index:2}
-.bigtiles .un::before{content:"\200b";font-size:17.6cqw}
+.bigtiles .un::before{content:"\200b";font-size:var(--nf,17.6cqw)}
 .bigtiles .pf{position:absolute;left:0;right:0;height:0;bottom:50%;background:light-dark(#8a8a8a,#e8e8e8)}
+.bigtiles .pf.bf{bottom:0;background:#639922}.bigtiles .pf.bf.amb{background:#d4a017}.bigtiles .pf.bf.red{background:#d1242f}
 .bigtiles .pf.dn{bottom:auto;top:50%;background:#639922}.bigtiles .pf.ch{background:#d4a017}
 .bigtiles .pbox{position:absolute;left:12.5%;right:12.5%;top:12.5%;height:75%;background:var(--bg);border-radius:4.7cqw;z-index:1}
 #tlDir.p-use b,#tlDir.p-idle b{color:var(--ink)}#tlDir.p-regen b{color:#97C459}
@@ -201,7 +202,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
     <div class="bigtiles">
       <div id="tlSpd"><span class="lb">Speed (GPS)</span><b id="gpsMph">–</b><i class="un">mph</i></div>
       <div><span class="lb">Distance remaining</span><b id="lvMiles">–</b><i class="un">miles</i></div>
-      <div id="tlSoc"><span class="lb" id="lbSoc">Battery</span><b id="lvSoc">–</b><i class="un">%</i></div>
+      <div id="tlSoc"><i class="pf bf" id="bFill"></i><i class="pbox"></i><span class="lb" id="lbSoc">Battery</span><b id="lvSoc">–</b><i class="un">%</i></div>
       <div id="tlDir"><i class="pf" id="pFill"></i><i class="pbox"></i><span class="lb" id="lbDir">Power</span><b id="lvDir">–</b><i class="un" id="unDir">kW</i></div>
     </div>
     <p class="sub" id="lvSub" style="margin-top:10px"></p>
@@ -601,7 +602,7 @@ function calcC(){
 function all(){showChg();calc();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
-function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log();showRecs()}catch(e){}if(t==='setup')showLog();window.scrollTo(0,0)}
+function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log();showRecs()}catch(e){}if(t==='setup')showLog();if(t==='drive')setTimeout(()=>{try{fitTiles()}catch(e){}},0);window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t)));
 
 /* ---------- charge screen events ---------- */
@@ -624,7 +625,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.3.9';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.4.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -1299,14 +1300,28 @@ async function drivePoll(){
   if(window.CT_bg&&live.soc!=null&&milesLeft!=null)CT_bg.update((newFaultMsg&&activeFaults().some(([c,f])=>!f.ack)?newFaultMsg+' · ':'')+live.soc.toFixed(0)+'%, about '+milesLeft+' miles left');
   if(window.CT_car)CT_car.data({soc:live.soc,miles:milesLeft,kw:live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd});
 }
+function batFill(p){const f=$('bFill');if(!f)return;if(p==null||isNaN(p)){f.style.height='0';return}
+  p=Math.max(0,Math.min(100,p));f.style.height=p.toFixed(1)+'%';f.classList.toggle('red',p<=10);f.classList.toggle('amb',p>10&&p<=20)}
+// Numbers: two digits as big as fits inside the box with the label and unit; a tile only shrinks while its number is wider (three digits)
+let fitCv=null;
+function txtW(t,el,px){fitCv=fitCv||document.createElement('canvas');const c=fitCv.getContext('2d'),cs=getComputedStyle(el);c.font=cs.fontWeight+' '+px+'px '+cs.fontFamily;return c.measureText(t).width}
+function fitTiles(){const T=[...document.querySelectorAll('.bigtiles>div')];if(!T.length||!T[0].clientWidth)return;
+  const w=T[0].clientWidth,h=T[0].clientHeight,gap=w*0.03,b0=T[0].querySelector('b'),lb=T[0].querySelector('.lb');
+  const uw=el=>txtW(el.textContent,el,parseFloat(getComputedStyle(el).fontSize));
+  const uMax=Math.max(...T.map(t=>uw(t.querySelector('.un'))));
+  const roomW=w*0.73-2*(uMax+gap),cy=h*0.55,lim=2*Math.min(cy-(lb.offsetTop+lb.offsetHeight)-w*0.01,h*0.875-w*0.02-cy);
+  const base=Math.max(w*0.176,Math.min(roomW/(txtW('88',b0,100)/100),lim));
+  T.forEach(t=>{const b=t.querySelector('b'),own=w*0.73-2*(uw(t.querySelector('.un'))+gap),nw=txtW(b.textContent,b,base);
+    t.style.setProperty('--nf',(nw>own?base*own/nw:base).toFixed(1)+'px')})}
+try{const mo=new MutationObserver(()=>fitTiles());document.querySelectorAll('.bigtiles b,.bigtiles .un').forEach(e=>mo.observe(e,{childList:true,characterData:true,subtree:true}));window.addEventListener('resize',fitTiles);setTimeout(fitTiles,300)}catch(e){}
 function liveUI(spd,inst){
   if(!EV){
     if(connected){const left=iceLeft(),mpl=useMpk();
-      $('lvMiles').textContent=left!=null?left:'–';$('lvSoc').textContent=live.fuelPct!=null?Math.round(live.fuelPct):'–';
+      $('lvMiles').textContent=left!=null?left:'–';$('lvSoc').textContent=live.fuelPct!=null?Math.round(live.fuelPct):'–';batFill(live.fuelPct);
       {const mv=(spd||0)>3;$('lvDir').textContent=live.lph==null?'–':mv?Math.round((spd*0.621371)/live.lph*4.54609):live.lph.toFixed(1);$('unDir').textContent=mv?'mpg':'L/h';$('pFill').style.height='0'}
       $('lvSub').textContent=(live.fuelPct!=null?(live.fuelPct/100*pos('tank',50)).toFixed(0)+' litres left of '+pos('tank',50)+'. ':'This car does not report its fuel level. ')+'Using '+Math.round(mpl*4.54609)+' mpg, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
       $('lvWarn').textContent=live.fuelPct!=null&&live.fuelPct<=15?'Fuel is low.':'';
-    }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');$('lvSub').textContent='Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+    }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');batFill(null);$('lvSub').textContent='Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
     $('eCool').textContent=live.cool!=null?live.cool+' °C':'–';$('eRpm').textContent=live.rpm!=null?Math.round(live.rpm)+' rpm':'–';$('eFuel').textContent=live.fuelPct!=null?Math.round(live.fuelPct)+'%':'–';$('eLph').textContent=live.lph!=null?live.lph.toFixed(1)+' L/h':'–';
     showTrip();return}
   const on=connected&&live.soc!=null;
@@ -1315,11 +1330,11 @@ function liveUI(spd,inst){
     $('lvMiles').textContent=Math.round(k*use);
     $('lvSub').textContent=k.toFixed(1)+' kWh left. Using '+use.toFixed(2)+' miles per kWh, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
     const to10=(k-0.1*kwh())*use;$('lvWarn').textContent=live.soc<=25?'At this rate you will reach 10% in about '+Math.max(0,Math.round(to10))+' miles.':'';
-    $('lvSoc').textContent=live.soc.toFixed(0);tone($('lvSoc'),live.soc<=10?'c-red':live.soc<=20?'c-amb':'c-ok');
+    $('lvSoc').textContent=live.soc.toFixed(0);batFill(live.soc);tone($('lvSoc'),live.soc<=10?'c-red':live.soc<=20?'c-amb':'c-ok');
     {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;powTile(kw,spd)}
     $('lvInst').textContent=inst==null?'–':inst==='Regen'?'Regen':inst.toFixed(1)+' mi/kWh';
     $('bVolt').textContent=live.volt!=null?live.volt.toFixed(0)+' V':'–';$('bAmp').textContent=live.amp!=null?live.amp.toFixed(0)+' A':'–';
-  }else{['lvMiles','lvSoc'].forEach(i=>$(i).textContent='–');powTile(null);tone($('lvSoc'),'');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+  }else{['lvMiles','lvSoc'].forEach(i=>$(i).textContent='–');powTile(null);batFill(null);tone($('lvSoc'),'');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
   showTrip();showRange();
 }
 function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x.toFixed(1)+' bar':'–';$('tFL').textContent=f(t.FL);$('tFR').textContent=f(t.FR);$('tRL').textContent=f(t.RL);$('tRR').textContent=f(t.RR);$('tyreSub').textContent='Read from the vehicle at '+tnow()+'.'}
