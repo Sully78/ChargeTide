@@ -143,6 +143,9 @@
     // slow: every 30 seconds and lets the phone sleep, used while the vehicle is off
     tick(on, slow) { try { CAR.tick({ on: !!on, slow: !!slow }).catch(() => {}); } catch (e) {} },
     keepScreen(on) { try { CAR.keepScreen({ on: !!on }).catch(() => {}); } catch (e) {} },
+    // the phone's own recorder: reads the dongle while the page is frozen
+    rec(on, addr, svc, chr, hdr, cra) { try { CAR.rec({ on: !!on, addr, svc, chr, hdr, cra }).catch(() => {}); } catch (e) {} },
+    async take() { const r = await CAR.recTake(); return JSON.parse((r && r.data) || '{}'); },
     status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
     data(d) {
       const kw = d.kw;
