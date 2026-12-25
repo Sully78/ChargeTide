@@ -39,10 +39,17 @@ button.small{min-height:44px;font-size:16px;width:auto;padding:0 14px;margin-top
 <main>
 
 <style>
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fit,minmax(3.9em,1fr));gap:6px;padding:8px 0}
-
-nav button{margin:0;min-height:48px;font-size:15px;padding:0 4px;background:var(--box);color:var(--ink);border:2px solid var(--line)}
-nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);display:flex;justify-content:center;gap:4px;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav button{margin:0;width:44px;min-height:32px;padding:0;background:none;border:0;display:flex;align-items:center;justify-content:center}
+nav button::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--line);border:2px solid var(--mute)}
+nav button[aria-pressed=true]::before{background:var(--teal);border-color:var(--teal)}
+nav button[data-t=setup]{display:none}
+main{padding-bottom:56px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px}.hdr h1{margin-bottom:0}
+#menuBtn{margin:0;width:48px;min-height:48px;padding:0;background:none;border:0;color:var(--ink);font-size:28px;line-height:1}
+#menu{position:absolute;right:12px;z-index:9;background:var(--box);border:2px solid var(--line);border-radius:12px;padding:4px;min-width:170px}
+#menu button{margin:0;width:100%;min-height:48px;background:none;color:var(--ink);border:0;text-align:left;font-size:17px;padding:0 14px}
+#pgName{margin:2px 0 0;font-size:15px;color:var(--mute);text-align:center}
 #conn{display:none}
 .stat{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:6px 0 4px;padding:6px 12px;border-radius:12px;background:var(--box);color:var(--ink);border:2px solid var(--line);font:700 17px system-ui,sans-serif;text-align:left}
 .stat .dot{flex:none;width:18px;height:18px;border-radius:50%;background:#8a8f93}
@@ -53,15 +60,17 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 @keyframes ctflash{50%{background:#d1242f;color:#fff}}
 @media (prefers-reduced-motion:reduce){.st-new{animation:none;border-width:4px}}
 </style>
-<h1>ChargeTide</h1>
+<div class="hdr"><h1>ChargeTide</h1><button type="button" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button></div>
+<div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.4.1</p>
-<nav aria-label="Screens">
-  <button type="button" data-t="drive">Drive</button>
-  <button type="button" data-t="battery" id="navBat">Battery</button>
-  <button type="button" data-t="trip">Trip</button>
-  <button type="button" data-t="charge" class="evonly">Charge</button>
-  <button type="button" data-t="setup">Set up</button>
+<p class="note" style="margin:0" id="verLine">Version 1.4.2</p>
+<p id="pgName" aria-live="polite">Drive</p>
+<nav aria-label="Pages: swipe left or right, or tap a dot">
+  <button type="button" data-t="drive" aria-label="Drive"></button>
+  <button type="button" data-t="battery" id="navBat" aria-label="Battery"></button>
+  <button type="button" data-t="trip" aria-label="Trip"></button>
+  <button type="button" data-t="charge" class="evonly" aria-label="Charge"></button>
+  <button type="button" data-t="setup" aria-label="Settings"></button>
 </nav>
 
 <!-- CHARGE -->
@@ -145,14 +154,14 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 
   <section>
     <h2>Charging log</h2>
-    <p class="note">Logged by itself while ChargeTide is connected during a charge. Home and granny costs use your tariff on Set up. For public chargers, tap Add cost.</p>
+    <p class="note">Logged by itself while ChargeTide is connected during a charge. Home and granny costs use your tariff in Settings. For public chargers, tap Add cost.</p>
     <p class="sub" id="chSum"></p>
     <ul class="chk" id="chList"></ul>
   </section>
 
   <section>
     <h2>Cheapest plan</h2>
-    <p class="note">For home charging. Uses your cheap-rate hours and prices on the Set up screen.</p>
+    <p class="note">For home charging. Uses your cheap-rate hours and prices in Settings (the three dots, top right).</p>
     <p class="ans" id="ansC"></p>
     <p class="sub" id="subC"></p>
   </section>
@@ -204,7 +213,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
       <div><span class="lb">Distance remaining</span><b id="lvMiles">–</b><i class="un">miles</i></div>
       <div id="tlSoc"><i class="pf bf" id="bFill"></i><i class="pbox"></i><span class="lb" id="lbSoc">Battery</span><b id="lvSoc">–</b><i class="un">%</i></div>
       <div id="tlDir"><i class="pf" id="pFill"></i><i class="pbox"></i><span class="lb" id="lbDir">Power</span><b id="lvDir">–</b><i class="un" id="unDir">kW</i></div>
-      <div id="tlKwh"><span class="lb">kWh remaining</span><b id="lvKwh">–</b><i class="un">kWh</i></div>
+      <div id="tlKwh"><i class="pf bf" id="kFill"></i><i class="pbox"></i><span class="lb">kWh remaining</span><b id="lvKwh">–</b><i class="un">kWh</i></div>
       <div id="tlEco"><i class="pf bf" id="eFill"></i><i class="pbox"></i><span class="lb" id="lbEco">Economy</span><b id="lvEco">–</b><i class="un">mi/kWh</i></div>
     </div>
     <p class="sub" id="lvSub" style="margin-top:10px"></p>
@@ -244,7 +253,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 <div id="t-battery" class="hide">
   <section id="batNo">
     <h2>Battery</h2>
-    <p class="sub">Connect your dongle on the Set up screen to see live battery data.</p>
+    <p class="sub">Connect your dongle in Settings (the three dots, top right) to see live battery data.</p>
   </section>
   <section id="batBox" class="hide">
     <h2 id="batH">Battery</h2>
@@ -344,6 +353,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
 .learned p{margin:8px 0 0}
 </style>
 <div id="t-setup" class="hide">
+<button type="button" class="ghost" id="setBack">&larr; Back</button>
   <section>
     <h2>Your vehicle</h2>
     <p class="sub">Now: <b id="vehNow"></b></p>
@@ -605,8 +615,21 @@ function calcC(){
 function all(){showChg();calc();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
-function showTab(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log();showRecs()}catch(e){}if(t==='setup')showLog();if(t==='drive')setTimeout(()=>{try{fitTiles()}catch(e){}},0);window.scrollTo(0,0)}
+function showTab(t){if(t!=='setup')S.lastPage=t;S.tab=t;try{$('pgName').textContent=PGN[t]||''}catch(e){}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log();showRecs()}catch(e){}if(t==='setup')showLog();if(t==='drive')setTimeout(()=>{try{fitTiles()}catch(e){}},0);window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t)));
+// pages: swipe left and right; Settings lives in the three-dot menu
+const PGN={drive:'Drive',battery:'Battery',trip:'Trip',charge:'Charge',setup:'Settings'};
+const pages=()=>['drive','battery','trip','charge'].filter(p=>p!=='charge'||EV);
+function pageStep(d){const P=pages(),i=P.indexOf(S.tab);if(i<0){showTab(P[0]);return}const j=i+d;if(j>=0&&j<P.length)showTab(P[j])}
+{let sx=0,sy=0,st=0,ok=false;
+ document.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest('input,select,textarea,#menu');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok||S.tab==='setup')return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-st<800)pageStep(dx<0?1:-1)},{passive:true})}
+const closeMenu=()=>{$('menu').classList.add('hide');$('menuBtn').setAttribute('aria-expanded','false')};
+$('menuBtn').addEventListener('click',e=>{e.stopPropagation();const open=$('menu').classList.toggle('hide')===false;$('menuBtn').setAttribute('aria-expanded',String(open));if(open)$('mSet').focus()});
+$('mSet').addEventListener('click',()=>{closeMenu();showTab('setup')});
+$('setBack').addEventListener('click',()=>showTab(S.lastPage||'drive'));
+document.addEventListener('click',e=>{if(!e.target.closest('#menu,#menuBtn'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 
 /* ---------- charge screen events ---------- */
 document.querySelectorAll('.chg button').forEach(b=>b.addEventListener('click',()=>{S.chg=b.dataset.c;save();all()}));
@@ -628,7 +651,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.4.1';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.4.2';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -843,7 +866,7 @@ async function detectVehicle(){
   if(VIN&&!VINMAP[VIN])VINMAP[VIN]=VEH;if(dev)DEVMAP[dev.id]=VEH;saveMaps();
   return false;
 }
-// your own choice on the Set up screen
+// your own choice in Settings (the three dots, top right)
 $('vehSel').innerHTML=Object.entries(PROF).map(([k,v])=>'<option value="'+k+'">'+esc(v.name)+'</option>').join('');
 $('vehSel').value=VEH;$('vehNow').textContent=VP.name;
 $('vehSel').addEventListener('change',()=>{const v=$('vehSel').value;if(!PROF[v]||v===VEH)return;
@@ -1164,7 +1187,7 @@ function grmSum(){
     const name=new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});
     return '<li><span>'+name+'<br><small>'+ts.length+' trip'+(ts.length===1?'':'s')+', '+e.toFixed(1)+(EV?' kWh':' litres')+'</small></span><b>'+mi.toFixed(1)+' mi'+(perE!=null?', £'+(e*perE).toFixed(2):'')+'</b></li>'};
   $('grmList').innerHTML=row(mon(0))+row(mon(-1));
-  $('grmNote').textContent=perE==null?'Add your fuel price on Set up to see a cost.':EV?'Cost uses your average charging cost over the last 90 days (or your cheap rate until 5 kWh are logged): £'+perE.toFixed(3)+' per kWh.':'Cost uses your fuel price: £'+perE.toFixed(3)+' a litre.';
+  $('grmNote').textContent=perE==null?'Add your fuel price in Settings to see a cost.':EV?'Cost uses your average charging cost over the last 90 days (or your cheap rate until 5 kWh are logged): £'+perE.toFixed(3)+' per kWh.':'Cost uses your fuel price: £'+perE.toFixed(3)+' a litre.';
 }
 
 function fillHave(){
@@ -1324,7 +1347,9 @@ function ecoTile(){const t=$('tlEco');if(!t)return;
   $('lvEco').textContent=e.toFixed(1);f.style.height=(Math.min(1,e/ecoTop())*100).toFixed(1)+'%';
   const c=e>2.5?'for':e>=2?'':e>=1.5?'amb':'red';f.classList.toggle('for',c==='for');f.classList.toggle('amb',c==='amb');f.classList.toggle('red',c==='red');
   tone($('lvEco'),c==='for'?'c-for':c==='amb'?'c-amb':c==='red'?'c-red':'c-ok')}
-function kwhTile(){const k=live.kwhLeft;$('lvKwh').textContent=connected&&k!=null?(k<10?k.toFixed(1):String(Math.round(k))):'–'}
+function kwhTile(){const k=live.kwhLeft,f=$('kFill'),on=connected&&k!=null;$('lvKwh').textContent=on?(k<10?k.toFixed(1):String(Math.round(k))):'–';
+  if(!on){f.style.height='0';tone($('lvKwh'),'');return}const p=live.soc;f.style.height=Math.max(0,Math.min(100,k/kwh()*100)).toFixed(1)+'%';
+  f.classList.toggle('red',p!=null&&p<=10);f.classList.toggle('amb',p!=null&&p>10&&p<=20);tone($('lvKwh'),p==null?'':p<=10?'c-red':p<=20?'c-amb':'c-ok')}
 function batFill(p){const f=$('bFill');if(!f)return;if(p==null||isNaN(p)){f.style.height='0';return}
   p=Math.max(0,Math.min(100,p));f.style.height=p.toFixed(1)+'%';f.classList.toggle('red',p<=10);f.classList.toggle('amb',p>10&&p<=20)}
 // Numbers: two digits as big as fits inside the box with the label and unit; a tile only shrinks while its number is wider (three digits)
@@ -1346,7 +1371,7 @@ function liveUI(spd,inst){
       {const mv=(spd||0)>3;$('lvDir').textContent=live.lph==null?'–':mv?Math.round((spd*0.621371)/live.lph*4.54609):live.lph.toFixed(1);$('unDir').textContent=mv?'mpg':'L/h';$('pFill').style.height='0'}
       $('lvSub').textContent=(live.fuelPct!=null?(live.fuelPct/100*pos('tank',50)).toFixed(0)+' litres left of '+pos('tank',50)+'. ':'This car does not report its fuel level. ')+'Using '+Math.round(mpl*4.54609)+' mpg, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
       $('lvWarn').textContent=live.fuelPct!=null&&live.fuelPct<=15?'Fuel is low.':'';
-    }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');batFill(null);$('lvSub').textContent='Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+    }else{['lvMiles','lvSoc','lvDir'].forEach(i=>$(i).textContent='–');batFill(null);$('lvSub').textContent='Connect the dongle in Settings (the three dots, top right) to see live figures.';$('lvWarn').textContent=''}
     $('eCool').textContent=live.cool!=null?live.cool+' °C':'–';$('eRpm').textContent=live.rpm!=null?Math.round(live.rpm)+' rpm':'–';$('eFuel').textContent=live.fuelPct!=null?Math.round(live.fuelPct)+'%':'–';$('eLph').textContent=live.lph!=null?live.lph.toFixed(1)+' L/h':'–';
     showTrip();return}
   const on=connected&&live.soc!=null;
@@ -1359,7 +1384,7 @@ function liveUI(spd,inst){
     {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;powTile(kw,spd)}
     $('lvInst').textContent=inst==null?'–':inst==='Regen'?'Regen':inst.toFixed(1)+' mi/kWh';
     $('bVolt').textContent=live.volt!=null?live.volt.toFixed(0)+' V':'–';$('bAmp').textContent=live.amp!=null?live.amp.toFixed(0)+' A':'–';
-  }else{['lvMiles','lvSoc','lvKwh','lvEco'].forEach(i=>$(i).textContent='–');powTile(null);batFill(null);try{$('eFill').style.height='0';tone($('lvEco'),'')}catch(e){}tone($('lvSoc'),'');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle on the Set up page to see live figures.';$('lvWarn').textContent=''}
+  }else{['lvMiles','lvSoc','lvKwh','lvEco'].forEach(i=>$(i).textContent='–');powTile(null);batFill(null);try{$('eFill').style.height='0';tone($('lvEco'),'');$('kFill').style.height='0';tone($('lvKwh'),'')}catch(e){}tone($('lvSoc'),'');$('lvSub').textContent=connected?'Reading the vehicle...':'Connect the dongle in Settings (the three dots, top right) to see live figures.';$('lvWarn').textContent=''}
   showTrip();showRange();
 }
 function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x.toFixed(1)+' bar':'–';$('tFL').textContent=f(t.FL);$('tFR').textContent=f(t.FR);$('tRL').textContent=f(t.RL);$('tRR').textContent=f(t.RR);$('tyreSub').textContent='Read from the vehicle at '+tnow()+'.'}
@@ -1485,7 +1510,7 @@ $('impFile').addEventListener('change',async()=>{
 
 try{if(localStorage.getItem('ct-test'))window.CT_dbg={endCharge,sleepPark,T,live,get CHS(){return CHS},CHARGES,TRIPS,V12,get TR(){return TR}}}catch(e){}
 /* ---------- start ---------- */
-if(!EV){$('lbTrMpk').textContent='mpg';$('navBat').textContent='Engine';$('batH').textContent='Engine';$('lbSoc').textContent='Fuel';$('lbDir').textContent='Fuel use';$('batNo').querySelector('h2').textContent='Engine';$('batNo').querySelector('p').textContent='Connect your dongle on the Set up screen to see live engine data.'}
+if(!EV){$('lbTrMpk').textContent='mpg';$('navBat').textContent='Engine';$('batH').textContent='Engine';$('lbSoc').textContent='Fuel';$('lbDir').textContent='Fuel use';$('batNo').querySelector('h2').textContent='Engine';$('batNo').querySelector('p').textContent='Connect your dongle in Settings (the three dots, top right) to see live engine data.'}
 if(VEH!=='vivaro'){$('readCells').classList.add('hide');$('readSoh').classList.add('hide')}
 if(!EV&&S.tab==='charge')S.tab='drive';
 showTab('drive');all();setStat();showFaults();showTrip();fillHave();showCharges();show12Log();showEff();
