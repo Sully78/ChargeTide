@@ -63,7 +63,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 <div class="hdr"><h1>ChargeTide</h1><button type="button" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button></div>
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.4.3</p>
+<p class="note" style="margin:0" id="verLine">Version 1.4.4</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -399,6 +399,8 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
       <button id="logShare" type="button" class="small ghost">Share log</button>
       <button id="logCopy" type="button" class="small ghost">Copy log</button>
       <button id="logClear" type="button" class="small ghost">Clear log</button>
+      <div class="hide" id="logFileBox"><button id="logFile" type="button" class="small ghost">Save log to a file</button>
+      <p class="note" id="logFileLine" style="margin:6px 0 0">Not set up. Pick a file in your OneDrive and the app writes its log there once a day and at the end of each drive.</p></div>
       <pre id="log"></pre>
     </details>
   </section>
@@ -651,12 +653,20 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.4.3';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.4.4';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
 $('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText());$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
 $('logClear').addEventListener('click',()=>{logLines=[];showLog();try{localStorage.removeItem(LOGKEY)}catch(e){}});
+// the log file the user picked (for example in OneDrive): written once a day and at the end of each drive
+const LFKEY='chargetide-logfile-at';
+function lfLine(){try{CT_car.logFile().then(r=>{const n=r&&r.name;const at=+localStorage.getItem(LFKEY)||0;$('logFileLine').textContent=n?'Saving to '+n+(at?'. Last saved '+new Date(at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'.')+' Written once a day and at the end of each drive.':'Not set up. Pick a file in your OneDrive and the app writes its log there once a day and at the end of each drive.';$('logFile').textContent=n?'Change log file':'Save log to a file'}).catch(()=>{})}catch(e){}}
+function logToFile(){try{if(!window.CT_car||!CT_car.writeLog)return;localStorage.setItem(LFKEY+'-try',String(Date.now()));
+  CT_car.writeLog(logText()).then(()=>{localStorage.setItem(LFKEY,String(Date.now()));lfLine()}).catch(e=>{const m=String(e&&e.message||e);if(m!=='none')log('Log file: could not save it ('+m+'). Pick the file again in Settings.')})}catch(e){}}
+function logFileDue(){const t=+localStorage.getItem(LFKEY+'-try')||0;if(Date.now()-t>86400000)logToFile()}
+if(window.CT_car&&CT_car.pickLog){$('logFileBox').classList.remove('hide');lfLine();
+  $('logFile').addEventListener('click',()=>{CT_car.pickLog().then(r=>{log('Log file set: '+((r&&r.name)||'chosen file'));logToFile()}).catch(()=>{})})}
 function selectLog(){const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
 try{const t=JSON.parse(localStorage.getItem(TESTKEY)||'null');if(t){$('testList').innerHTML=t.html;$('testWhen').textContent='Last test: '+t.when}}catch(e){}
 
@@ -1085,7 +1095,7 @@ function ingestRec(o,gapFrom,gapTo){
   try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:live.soc,t:prev.t}))}catch(e){}
   saveTrip();saveEff();recSave();save();try{liveUI(live.spd,null)}catch(e){}
 }
-function sleepPark(atConnect){recOn(false);
+function sleepPark(atConnect){recOn(false);setTimeout(logToFile,1500);
   parked=true;parkedAt=Date.now();T.lastProbe=Date.now();goneAt=0;clearTimeout(retryT);retryAt=0;
   if(!atConnect){endTrip(EV?'vehicle asleep for 5 minutes':'car off for 5 minutes');if(CHS)endCharge()}
   log((atConnect?'Vehicle off at connect: no readings taken.':'No answer from the vehicle for 5 minutes: trip saved, background reading stopped.')+' Watching for the vehicle to wake: 12 V check every 2 minutes for 12 hours, and when the phone joins the car\'s Bluetooth');
@@ -1266,7 +1276,7 @@ function gps(){if(gpsId!=null||!navigator.geolocation)return;gpsId=navigator.geo
 let polling=false;
 async function pollOnce(){if(polling||testing||!connected)return;polling=true;try{await exclusive(async()=>{await drivePoll();const n=Date.now();if(n-T.lastFull>(S.tab==='battery'?6000:20000)){T.lastFull=n;await batteryPoll()}})}catch(e){log('Loop error: '+(e&&e.message||e))}polling=false}
 // Android app: the phone's background service calls this every 2 seconds, so reading keeps a steady pace with the screen off
-window.CT_tick=()=>{
+window.CT_tick=()=>{try{logFileDue()}catch(e){}
   const n=Date.now();
   {const last=T.lastTick||n;T.lastTick=n;
    if(n-last>8000&&connected&&!parked){if(window.CT_car&&CT_car.take)CT_car.take().then(o=>ingestRec(o,last,n)).catch(()=>ingestRec(null,last,n));else ingestRec(null,last,n)}}
