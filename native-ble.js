@@ -52,10 +52,14 @@
         connected: false,
         async connect() {
           await init();
-          await BLE.addListener('disconnected|' + deviceId, () => {
-            dev.gatt.connected = false;
-            (ev.gattserverdisconnected || []).forEach(f => f({ target: dev }));
-          });
+          // one disconnect listener per dongle; adding one on every try made each loss fire many times
+          if (!dev._listening) {
+            dev._listening = true;
+            await BLE.addListener('disconnected|' + deviceId, () => {
+              dev.gatt.connected = false;
+              (ev.gattserverdisconnected || []).forEach(f => f({ target: dev }));
+            });
+          }
           await BLE.connect({ deviceId, timeout: 15000 });
           dev.gatt.connected = true;
           return {
@@ -149,6 +153,8 @@
     // a log file the user picks once, such as one in OneDrive
     pickLog() { return CAR.pickLog(); },
     openLog() { return CAR.openLog(); },
+    // the van's own Bluetooth names, so the phone can wake the app for the van only, even when locked
+    vanBt(names) { try { CAR.vanBt({ names: (names || []).join('\n') }).catch(() => {}); } catch (e) {} },
     logFile() { return CAR.logFile(); },
     writeLog(text) { return CAR.writeLog({ text: String(text || '') }); },
     status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
