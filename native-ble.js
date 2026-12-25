@@ -148,6 +148,7 @@
     async take() { const r = await CAR.recTake(); return JSON.parse((r && r.data) || '{}'); },
     // a log file the user picks once, such as one in OneDrive
     pickLog() { return CAR.pickLog(); },
+    openLog() { return CAR.openLog(); },
     logFile() { return CAR.logFile(); },
     writeLog(text) { return CAR.writeLog({ text: String(text || '') }); },
     status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
