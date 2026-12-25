@@ -63,7 +63,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 <div class="hdr"><h1>ChargeTide</h1><button type="button" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button></div>
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.4.7</p>
+<p class="note" style="margin:0" id="verLine">Version 1.4.8</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -654,7 +654,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.4.7';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.4.8';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -860,7 +860,9 @@ async function readVin(){try{await route(ROUTES.obd);const b=parse(await send('0
 function guessVin(v){
   const w=v.slice(0,3);
   if(w==='VXE')return 'vivaro';                                    // Vauxhall (Stellantis), as on your Vivaro-e
-  if(['KMH','KMF','TMA','NLH','MAL'].includes(w))return 'ioniq5';   // Hyundai: the only Hyundai profile so far
+  // Hyundai: only an Ioniq 5 picks the Ioniq 5 profile. Ioniq 5 VINs have K then a letter in places 4 and 5
+  // (KM, KN, KR on published US VINs). A Kona has K then a number, so any other Hyundai keeps the current choice.
+  if(['KMH','KM8','KMF','TMA','NLH','MAL','7YA'].includes(w))return /^K[A-Z]$/.test(v.slice(3,5))?'ioniq5':null;
   if(['SJN','JN1','VSK','JN8'].includes(w)&&v.includes('J10'))return 'qashqai'; // first Qashqai (J10)
   return null;                                                      // unknown: keep the current choice
 }
