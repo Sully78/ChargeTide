@@ -63,7 +63,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 <div class="hdr"><h1>ChargeTide</h1><button type="button" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button></div>
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.4.5</p>
+<p class="note" style="margin:0" id="verLine">Version 1.4.6</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -654,7 +654,7 @@ let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTi
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
 showLog();
-const VER='1.4.5';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.4.6';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
@@ -1349,7 +1349,10 @@ async function drivePoll(){
   let inst=null;if(live.volt!=null&&live.amp!=null&&spd!=null&&spd>5){const kw=live.volt*live.amp/1000;inst=kw>0.5?(spd*0.621371)/kw:(kw<-0.5?'Regen':null)}
   if(tyresOk&&now-T.lastTyre>60000){T.lastTyre=now;const ty=await tyres();if(ty)showTyres(ty);else tyresOk=false}
   tripStep(now,spd,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null);
-  chargeStep(now,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd);
+  {const wasCh=!!CHS;chargeStep(now,live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd);
+   // the charge cable code, read by itself during every charge (every 10 minutes) and once when the charge stops
+   if(VEH==='vivaro'&&CHS&&now-(T.chCable||0)>600000){T.chCable=now;await readCable('while charging')}
+   else if(VEH==='vivaro'&&wasCh&&!CHS){T.chCable=0;await readCable('after the charge stopped')}}
   driveOffCheck(spd);
   lowCheck(live.soc,[20,10],'battery');
   if(now-T.lastSave>30000){T.lastSave=now;save();saveTrip();saveEff();if(S.tab==='trip')showEff()}
@@ -1421,6 +1424,8 @@ function show12(v){
   $('b12Sub').className='sub'+(v<12.2?' warn':'');
   if(v<12.2&&!T.low12){T.low12=true;log('12 V battery low: '+v.toFixed(1)+' V')}else if(v>=12.4)T.low12=false;
 }
+async function readCable(why){const out=[];for(const did of ['D854','D855']){let b=null;try{b=await req(ROUTES.c58f,did)}catch(e){}out.push(did+' '+(b&&b.length?hex(b):'no reply'));if(did==='D854'&&b&&b.length)$('cableLine').textContent='Charge cable code: value '+b[0]+' (raw '+hex(b)+') '+why+' at '+tnow()+'. Not yet confirmed which value means plugged in.'}
+  log('Cable code '+why+' ('+(live.soc!=null?Math.round(live.soc)+'%':'?')+'): '+out.join(', '))}
 async function batteryPoll(){
   $('batNo').classList.add('hide');$('batBox').classList.remove('hide');
   const now=Date.now();
