@@ -157,10 +157,13 @@
 
   /* alerts that pop up on the phone */
   const LN = reg('LocalNotifications');let alertId = 100;
-  window.CT_alert = (title, body) => {
+  window.CT_alert = (title, body, urgent) => {
     (async () => {
       try { const p = await LN.checkPermissions(); if (p.display !== 'granted') await LN.requestPermissions(); } catch (e) {}
-      try { await LN.schedule({ notifications: [{ id: ++alertId, title, body, smallIcon: 'ic_stat_chargetide' }] }); } catch (e) {}
+      const note = { id: ++alertId, title, body, smallIcon: 'ic_stat_chargetide' };
+      // safety warnings get their own channel, so the phone pops them up over whatever is on screen
+      if (urgent) try { await LN.createChannel({ id: 'safety', name: 'Safety warnings', description: 'Shown straight away, even while driving', importance: 5, visibility: 1, vibration: true }); note.channelId = 'safety'; } catch (e) {}
+      try { await LN.schedule({ notifications: [note] }); } catch (e) {}
     })();
   };
 
