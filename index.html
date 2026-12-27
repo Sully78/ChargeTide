@@ -87,7 +87,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.7.4</p>
+<p class="note" style="margin:0" id="verLine">Version 1.7.5</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -190,7 +190,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
   <section>
     <details><summary>Where these figures come from</summary><ul class="chk src">
       <li><b>Miles left</b>An estimate: energy in the battery times the Economy tile's first page.</li>
-      <li><b>Charging times and rates</b>Estimates, from your own past charges once it has learned them. Until then, from the charger's power and usual losses.</li>
+      <li><b>Charging times and rates</b>Estimates, from your own past charges once it has learned them. Until then, from the charger's power and ChargeTide's own loss figures: 12% on a granny lead, 10% on a wallbox or public AC, 5% on a rapid charger.</li>
       <li><b>Charging log</b>Battery current and voltage while ChargeTide could see the charge. A charge it could not see is worked out from the battery % before and after.</li>
       <li><b>Costs</b>Your Octopus prices if you have added your key, otherwise your own figures in Settings. Public chargers use the price you typed in.</li>
     </ul></details>
@@ -265,6 +265,8 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
       <li class="evonly"><b>Power</b>Battery voltage times current, so it is power at the battery, not at the wheels.</li>
       <li class="evonly"><b>Economy</b>Last 30 miles and Overall: battery energy used and miles driven while ChargeTide was reading. Instant: the last 10 seconds. Full on the tile is the published best in Settings, or your own best if higher. Gold with a star means you have reached the published best.</li>
       <li class="iceonly"><b>Fuel, fuel use and distance left</b>Fuel level and engine air flow from the car. Fuel use and distance left are estimates.</li>
+      <li class="evonly"><b>Limits and colours</b>ChargeTide's own choices, not Vauxhall's or any other maker's. Readings count as lost after 20 seconds. Economy starts at 1.5 miles per kWh until 10 miles have been read. Economy is dark green over 2.5, green from 2.0, amber from 1.5 and red below that. Battery is amber at 20% and red at 10%.</li>
+      <li class="iceonly"><b>Limits and colours</b>ChargeTide's own choices, not Vauxhall's or any other maker's. Readings count as lost after 20 seconds. Economy is dark green over 85% of the published figure, green from 70%, amber from 55% and red below that.</li>
     </ul></details>
     <label class="keep" style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:17px"><input type="checkbox" id="keepOn" style="width:26px;height:26px"> Keep screen on while ChargeTide is open</label>
     <p class="note" style="margin-top:6px">Mount your phone and leave it alone while driving.</p>
@@ -342,6 +344,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
       <li><b>12 V battery</b>Read by the dongle at the OBD socket, about 0.1 to 0.2 V below the battery itself.</li>
       <li class="vivonly"><b>Outside temperature and odometer</b>The vehicle, checked against this van's own dashboard.</li>
       <li class="iceonly"><b>Coolant, revs, fuel level and fuel use</b>Standard readings from the engine computer. Fuel use is an estimate from air flow.</li>
+      <li><b>Limits and colours</b>ChargeTide's own choices, not Vauxhall's or any other maker's. 12 V: green from 12.4 V, amber from 12.2 V, red below that or above 14.8 V. Battery temperature: blue under 5 °C, amber from 35 °C, red over 45 °C. Cell spread: amber from 30 mV, red over 60 mV. Health: amber below 80%.</li>
     </ul></details>
   </section>
   <section id="recBox">
@@ -508,13 +511,14 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <h2>Speed tile</h2>
     <label for="spdRed">Turn the speed tile red at (mph)</label>
     <input id="spdRed" type="number" inputmode="numeric" value="71">
-    <p class="note" style="margin-top:6px">It turns red after 3 seconds at or above this. No sound and no pop-up. ChargeTide cannot know the speed limit where you are.</p>
+    <p class="note" style="margin-top:6px">It turns red after 3 seconds at or above this. No sound and no pop-up. The 71 it starts with is ChargeTide's own choice. ChargeTide cannot know the speed limit where you are.</p>
   </section>
 
   <section>
     <h2>Alerts</h2>
     <label><input id="alertsOn" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Alert me when the charge reaches "I need", at the "Ready by" time while charging, and when the battery or fuel gets low (20% and 10% battery, 15% and 8% fuel)</label>
     <p class="note" style="margin-top:8px">Safety warnings show straight away, even while driving: battery at 55 °C or more, the 12 V battery not charging while you drive, a new battery system fault, and battery at 10% or fuel at 8%. They always show on this screen, even with alerts off. Anything not urgent waits until you have parked.</p>
+    <p class="note" style="margin-top:8px">These limits are ChargeTide's own choices, not Vauxhall's or any other maker's: 55 °C, 12.4 V for the 12 V battery while driving, 20% and 10% battery, 15% and 8% fuel.</p>
   </section>
 
   <section>
@@ -528,6 +532,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <ul class="chk" id="testList"></ul>
     <details>
       <summary>Dongle log</summary>
+      <p class="note" style="margin:0 0 8px"><b>What is in it:</b> It holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the names of Bluetooth devices your phone joins. It never holds your location, your keys or your full VIN.</p>
       <p class="note" style="margin:0">Your VIN is shortened in the log and in shared files. The full one stays on this phone, so ChargeTide knows which vehicle this is.</p>
       <button id="logShare" type="button" class="small ghost">Share log</button>
       <button id="logCopy" type="button" class="small ghost">Copy log</button>
@@ -652,9 +657,9 @@ const pos=(id,d)=>n(id)>0?n(id):d;
 /* ---------- vehicle profiles ---------- */
 const VEHKEY='chargetide-veh';
 const PROF={
-  vivaro:{name:'Vauxhall Vivaro-e (or another Stellantis EV)',ev:true,pub:3.2,src:'Vivaro-e Life XL 75 kWh: 3.18, Fleet News, best WLTP figure at the battery. For another vehicle, change it to match yours.'},
-  ioniq5:{name:'Hyundai Ioniq 5',ev:true,pub:4.3,src:'Hyundai Ioniq 5 Long Range rear-wheel drive (2022 to 2024): 235 Wh a mile, EV Database, best WLTP figure at the battery. Other versions differ, so change it to match yours.',set:{pubE:4.3,kwh:74,avg:3.2,worst:2.5,best:4,vac:11,vdc:220}},
-  qashqai:{name:'Nissan Qashqai 1.6 petrol CVT, 2007 to 2013',ev:false,src:'Qashqai 1.6 petrol automatic (CVT), 2007 to 2013: 44.1 mpg, the official combined figure, from Honest John. The manual is 45.6 and the Stop/Start is 47.9, so change it if yours is one of those.',set:{tank:65,mpg:30,pubF:44.1}},
+  vivaro:{name:'Vauxhall Vivaro-e (or another Stellantis EV)',ev:true,pub:3.2,src:'Vivaro-e Life XL 75 kWh: 3.18, Fleet News, best WLTP figure at the battery. Looked up 27 Dec 2026. For another vehicle, change it to match yours.'},
+  ioniq5:{name:'Hyundai Ioniq 5',ev:true,pub:4.3,src:'Hyundai Ioniq 5 Long Range rear-wheel drive (2022 to 2024): 235 Wh a mile, EV Database, best WLTP figure at the battery. Looked up 27 Dec 2026. Other versions differ, so change it to match yours.',set:{pubE:4.3,kwh:74,avg:3.2,worst:2.5,best:4,vac:11,vdc:220}},
+  qashqai:{name:'Nissan Qashqai 1.6 petrol CVT, 2007 to 2013',ev:false,src:'Qashqai 1.6 petrol automatic (CVT), 2007 to 2013: 44.1 mpg, the official combined figure, from Honest John. Looked up 27 Dec 2026. The manual is 45.6 and the Stop/Start is 47.9, so change it if yours is one of those.',set:{tank:65,mpg:30,pubF:44.1}},
   other:{name:'Other petrol car (standard OBD only)',ev:false,src:'There is no published figure for a car ChargeTide does not know. Type yours in for the gold, or leave it blank and the tile is full at your own best.',set:{tank:50,mpg:40}}};
 let VEH='vivaro';try{const v=localStorage.getItem(VEHKEY);if(PROF[v])VEH=v}catch(e){}
 const VP=PROF[VEH],EV=!!VP.ev;$(EV?'pubSrc':'pubFSrc').textContent=VP.src||'';
@@ -867,9 +872,9 @@ function logReply(cmd,r){const raw='> '+cmd+'  < '+(r==null?'(no reply)':r.repla
   const q=pq;pq=[];pushLine(q[0].t,'> poll '+q.map(x=>x.v).join(' '));showLog();if(!logT)logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 function log(s){s=priv(s);pollFlush();const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}pushLine(Date.now(),s);showLog();if(logT)return;logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 showLog();
-const VER='1.7.4';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.7.5';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
-const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
+const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\nThe log holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the names of Bluetooth devices your phone joins. It never holds your location, your keys or your full VIN.\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText(8000));$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
 $('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText(8000));$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
@@ -973,7 +978,7 @@ async function connect(auto){
     if(auto){autoFails++;log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
     $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect. Check the dongle is plugged in and the vehicle is on, then tap Connect dongle again.';log('Error: '+(e&&e.message||e))}
 }
-function onGone(){if(!connected)return;const upMin=T.connAt?Math.round((Date.now()-T.connAt)/60000):null;recOn(false);connected=false;T.socChecked=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected'+(userStop?'':' after '+(upMin!=null?upMin+' min':'?')+' connected (screen '+(T.screen||'?')+', app '+(document.visibilityState==='visible'?'on screen':'in the background')+')'));if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
+function onGone(){if(!connected)return;const upMin=T.connAt?Math.round((Date.now()-T.connAt)/60000):null;recOn(false);connected=false;T.socChecked=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected'+(userStop?'':' after '+(upMin!=null?upMin+' min':'?')+' connected (screen '+(T.screen||'?')+', app '+(document.visibilityState==='visible'?'on screen':'in the background')+')'));if(userStop&&window.CT_bg)CT_bg.stop();else if(!userStop&&!parked)lostTell();retryLater()}
 function stopDongle(){recOn(false);setStop(true);log('Stopped: no reconnecting, no 12 V checks and no waking on car Bluetooth until you tap Connect dongle');userStopAt=Date.now();parked=false;clearTimeout(retryT);retryAt=0;goneAt=0;if(window.CT_car&&CT_car.tick)CT_car.tick(false);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
 $('btConnect').addEventListener('click',()=>{if(connected&&dev)stopDongle();else connect(false)});
 let stopT=0;function stopFromNote(){const n=Date.now();if(n-stopT<3000)return;stopT=n;log('Stop tapped on the notification');stopDongle()}
@@ -1193,9 +1198,9 @@ const dtcName=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+b
 $('dtcRead').addEventListener('click',()=>{if(!connected){$('dtcSub').textContent='Connect the dongle first.';return}exclusive(readDtc)});
 async function readDtc(){
   $('dtcSub').textContent='Reading...';const L=$('dtcList');L.innerHTML='';
-  const {out,notDone}=await getFaults();
+  const {out,notDone,ans}=await getFaults(),miss=FWHERE.filter(w=>(w!=='Battery module'||EV)&&!ans[w]).map(w=>fwName[w]);
   L.innerHTML=out.map(f=>'<li><span>'+esc(f.where)+'</span><b>'+esc(f.code+' ('+f.state+')')+'</b></li>').join('');
-  $('dtcSub').textContent=(out.length?out.length+' code'+(out.length>1?'s':'')+' found. Search the code online or ask a garage. Vauxhall-only codes may have no public meaning.':'No fault codes reported.')+(notDone?' '+notDone+' other checks are listed as not finished yet. Those are not faults, so they are not shown.':'');
+  $('dtcSub').textContent=(out.length?out.length+' code'+(out.length>1?'s':'')+' found. Search the code online or ask a garage. Vauxhall-only codes may have no public meaning.':miss.length===(EV?2:1)?'':'No fault codes reported by the parts that answered.')+(miss.length?' No answer from: '+miss.join(', ')+'. That does not mean no faults.':'')+(notDone?' '+notDone+' other checks are listed as not finished yet. Those are not faults, so they are not shown.':'');
   await checkFaults();
 }
 
@@ -1245,28 +1250,34 @@ function setStat(){
 $('stat').addEventListener('click',()=>{const act=activeFaults();if(act.length){act.forEach(([c,f])=>f.ack=true);saveFaults();setStat();showTab('battery');$('faultBox').scrollIntoView()}else showTab('setup')});
 function showFaults(){
   const list=Object.entries(faults).sort((a,b)=>b[1].last-a[1].last);const d=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  $('faultList').innerHTML=list.map(([c,f])=>'<li><span>'+(f.where==='Battery module'?'Battery system fault':'Vehicle fault')+'<br><small>Code for the garage: '+esc(c)+'</small><br><small>First seen '+d(f.first)+', last seen '+d(f.last)+'</small><br><button type="button" class="small ghost" data-fc="'+esc(c)+'">'+(f.hidden?'Show in the bar':'Hide from the bar')+'</button></span><b>'+esc(f.now?f.state:'not reported now')+(f.hidden?'<br><small>hidden</small>':'')+'</b></li>').join('');
-  $('faultSub').textContent=list.length?'If the dashboard shows a warning, follow that now. If it does not, mention the code at the next service. Hide from the bar turns the bar green again for that fault only: a new one still shows.':'No fault codes seen yet.';
+  $('faultList').innerHTML=list.map(([c,f])=>'<li><span>'+(f.where==='Battery module'?'Battery system fault':'Vehicle fault')+'<br><small>Code for the garage: '+esc(c)+'</small><br><small>First seen '+d(f.first)+', last seen '+d(f.last)+'</small><br><button type="button" class="small ghost" data-fc="'+esc(c)+'">'+(f.hidden?'Show in the bar':'Hide from the bar')+'</button></span><b>'+esc(f.now?(faultKnown(f)?'':'last known: ')+f.state:'not reported now')+(f.hidden?'<br><small>hidden</small>':'')+'</b></li>').join('');
+  $('faultSub').textContent=list.length?'If the dashboard shows a warning, follow that now. If it does not, mention the code at the next service. Hide from the bar turns the bar green again for that fault only: a new one still shows.':'No fault codes seen so far.';
+  const when=w=>{const t=FAT[w];return fwName[w]+(t?' last answered '+d(t):' has not answered yet')+(t&&faultAsked&&t<faultAsked?', no answer at the latest check':'')};
+  $('faultSub').textContent+=' Checks: '+FWHERE.filter(w=>w!=='Battery module'||EV).map(when).join('; ')+'. No answer does not mean no faults.';
 }
 $('faultList').addEventListener('click',e=>{const b=e.target.closest('button[data-fc]');if(!b)return;const f=faults[b.dataset.fc];if(!f)return;f.hidden=!f.hidden;f.ack=true;saveFaults();showFaults();setStat();log((f.hidden?'Hidden from the bar: ':'Shown in the bar again: ')+b.dataset.fc)});
+// when each module last answered a fault check, and when it was last asked. No answer never counts as no faults
+const FATKEY=VK('chargetide-faultat');let FAT={};try{FAT=JSON.parse(localStorage.getItem(FATKEY)||'{}')||{}}catch(e){}let faultAsked=0;
+const FWHERE=['Battery module','Standard'],fwName={'Battery module':'battery system','Standard':'standard codes'};
+const faultKnown=f=>!!faultAsked&&(FAT[f.where]||0)>=faultAsked; // the module answered in the latest check
 async function getFaults(){
-  const out=[];let notDone=0;
-  await route(ROUTES.obd);const b=parse(await send('03',5000),'43');
+  const out=[],ans={};let notDone=0;
+  await route(ROUTES.obd);const b=parse(await send('03',5000),'43');ans.Standard=!!(b&&b.length);
   if(b&&b.length){const n=b[0];for(let k=0,i=1;k<n&&i+1<b.length;k++,i+=2){if(b[i]||b[i+1])out.push({where:'Standard',code:dtcName(b[i],b[i+1]),state:'stored'})}}
-  if(bmsRoute){await route(ROUTES[bmsRoute]);const u=parse(await send('1902FF',5000),'5902');
+  if(bmsRoute){await route(ROUTES[bmsRoute]);const u=parse(await send('1902FF',5000),'5902');ans['Battery module']=!!(u&&u.length);
     if(u){for(let i=1;i+3<u.length;i+=4){const st=u[i+3];if(!(u[i]||u[i+1]||u[i+2]))continue;
       if(!(st&0x0D)){notDone++;continue}
       out.push({where:'Battery module',code:dtcName(u[i],u[i+1])+'-'+u[i+2].toString(16).toUpperCase().padStart(2,'0'),state:(st&1)?'failing now':(st&8)?'confirmed':'pending'})}}}
-  return {out,notDone};
+  return {out,notDone,ans};
 }
 let newFaultMsg='';
 async function checkFaults(){
   if(!connected)return;let r;try{r=await getFaults()}catch(e){log('Fault check failed: '+(e&&e.message||e));return}
-  const now=Date.now(),seen=new Set();const fresh=[];let urgent=false;
+  const now=Date.now(),seen=new Set();const fresh=[];let urgent=false;faultAsked=now;for(const w of FWHERE)if(r.ans[w])FAT[w]=now;try{localStorage.setItem(FATKEY,JSON.stringify(FAT))}catch(e){}
   for(const f of r.out){seen.add(f.code);const old=faults[f.code];if(!old){faults[f.code]={first:now,last:now,where:f.where,state:f.state,now:true,ack:false,wait:driving()};fresh.push(f.code);if(f.where==='Battery module'&&f.state==='failing now')urgent=true}else{Object.assign(old,{last:now,state:f.state,now:true})}}
-  for(const [c,f] of Object.entries(faults))if(!seen.has(c))f.now=false;
+  for(const [c,f] of Object.entries(faults))if(!seen.has(c)&&r.ans[f.where])f.now=false; // only a module that answered can clear its own faults
   saveFaults();showFaults();setStat();
-  log('Fault check: '+(r.out.length?r.out.map(f=>f.code+' '+f.state).join(', '):'none')+(fresh.length?' (new: '+fresh.join(', ')+')':''));
+  log('Fault check: '+FWHERE.filter(w=>w!=='Battery module'||EV).map(w=>{const L=r.out.filter(f=>f.where===w);return fwName[w]+': '+(!r.ans[w]?'no answer':L.length?L.map(f=>f.code+' '+f.state).join(', '):'none')}).join('; ')+(fresh.length?' (new: '+fresh.join(', ')+')':''));
   if(urgent)safeOn('fault','New battery system fault','Check the dashboard. If it shows a warning, follow that and stop when it is safe.');
   if(fresh.length&&driving())addNote('A new fault was found on this drive. If the dashboard shows no warning, it can wait for the next service. The Battery page has the code to give the garage.');
   else if(fresh.length){newFaultMsg='New fault found';if(window.CT_bg)CT_bg.update(newFaultMsg)}
@@ -1274,15 +1285,23 @@ async function checkFaults(){
 
 /* ---------- trip ---------- */
 const TRKEY=VK('chargetide-trip');
-const newTrip=()=>({start:Date.now(),mi:0,used:0,regen:0,park:0,chg:0,fuel:0,grm:false,move:0,coast:0,stop:0,top:0,up:0,down:0,lastT:0});
+const newTrip=()=>({start:Date.now(),mi:0,used:0,regen:0,park:0,chg:0,fuel:0,grm:false,move:0,coast:0,stop:0,top:0,up:0,down:0,lastT:0,s0:null,s1:null,sT:0,miN:0});
 let TR=newTrip();try{const t=JSON.parse(localStorage.getItem(TRKEY)||'null');if(t)TR=Object.assign(newTrip(),t)}catch(e){}
 const saveTrip=()=>{try{localStorage.setItem(TRKEY,JSON.stringify(TR))}catch(e){}};
 let altRef=null;
+const tripSoc=(v,t)=>{if(v==null)return;if(TR.s0==null)TR.s0=v;TR.s1=v;TR.sT=t};
+// the log line for a finished trip. Anything lost is called unknown, never guessed
+function tripLine(){const p=v=>v.toFixed(1)+'%',w=EV?'battery':'fuel',net=EV?TR.used-TR.regen:TR.fuel,lost=TR.sT&&TR.lastT-TR.sT>120000;
+  const a=TR.s0==null?w+' % unknown':w+' '+p(TR.s0)+' to '+(lost?'unknown (last read '+p(TR.s1)+' at '+hhmm(TR.sT)+')':p(TR.s1));
+  const some=net>0.05,part=EV&&(TR.miN||0)>0.2;
+  const b=!some?(EV?'kWh':'litres')+' unknown':net.toFixed(1)+(EV?' kWh':' litres')+' used, worked out'+(part?', but '+TR.miN.toFixed(1)+' miles had no power reading':'');
+  const e=some&&!part&&!lost&&TR.mi>=1?(EV?(TR.mi/net).toFixed(2)+' miles per kWh':fuTxt(TR.mi/net)):(EV?'miles per kWh':FU().n)+' unknown';
+  return TR.mi.toFixed(1)+' miles, '+a+', '+b+', '+e}
 function tripStep(now,spd,kw){
   if(!TR.lastT){TR.lastT=now;return}
   const dt=Math.min((now-TR.lastT)/1000,10);TR.lastT=now;if(dt<=0)return;
   const moving=spd!=null&&spd>3;
-  if(spd!=null){TR.mi+=Math.max(0,spd)*0.621371*dt/3600;TR.top=Math.max(TR.top,spd*0.621371)}
+  if(spd!=null){if(EV&&kw==null)TR.miN=(TR.miN||0)+Math.max(0,spd)*0.621371*dt/3600;TR.mi+=Math.max(0,spd)*0.621371*dt/3600;TR.top=Math.max(TR.top,spd*0.621371)}
   if(kw!=null){const e=kw*dt/3600;if(e>0){if(moving)TR.used+=e;else TR.park+=e}else{if(moving)TR.regen-=e;else TR.chg-=e}}
   if(moving){if(kw!=null&&kw<=0.5)TR.coast+=dt;else TR.move+=dt}else TR.stop+=dt;
 }
@@ -1322,13 +1341,14 @@ function safe12(v){if(v==null)return;const mv=connected&&!staleNow()&&(live.spd|
 const hhmm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 const staleNow=()=>!!(connected&&T.readAt&&(EV?live.soc!=null:T.iceRead)&&Date.now()-T.readAt>20000);
 let staleWas=false;
+function lostTell(){const m=(T.readAt?'Readings lost at '+hhmm(T.readAt):'No readings yet')+(connected?', trying again':', trying to reconnect');if(window.CT_bg)CT_bg.update(m);if(window.CT_car)CT_car.data({soc:null,miles:null,kw:null,spd:null})}
 function staleUI(){const st=staleNow(),L=$('lostLine'),B=$('batLost');document.body.classList.toggle('stale',st);
   let m='';if(st)m=testing?'Reading is paused while the test runs. Grey figures were read at '+hhmm(T.readAt)+'.':'Readings lost at '+hhmm(T.readAt)+'. Grey figures are the last ones read, not live.';
   else if(!connected&&!userStop&&!parked&&T.readAt&&savedDev())m='Dongle link lost. Last reading at '+hhmm(T.readAt)+'. Trying to reconnect.';
   if(L.textContent!==m)L.textContent=m;L.classList.toggle('hide',!m);
   const b=T.readAt&&(st||!connected)?'Not live. These figures were read at '+hhmm(T.readAt)+' or before.':'';if(B.textContent!==b)B.textContent=b;B.classList.toggle('hide',!b);
   if(st&&document.activeElement!==$('have'))$('haveSub').textContent='Last read from the vehicle at '+hhmm(T.readAt)+'.';
-  if(st!==staleWas){staleWas=st;if(!testing)log(st?'Readings lost: last one at '+new Date(T.readAt).toTimeString().slice(0,8)+'. Shown as lost on screen':connected?'Readings back':'Readings lost: the dongle link has gone');setStat();showRange();ecoTile()}}
+  if(st!==staleWas){staleWas=st;if(!testing)log(st?'Readings lost: last one at '+new Date(T.readAt).toTimeString().slice(0,8)+'. Shown as lost on screen':connected?'Readings back':'Readings lost: the dongle link has gone');setStat();showRange();ecoTile();if(st&&!testing)lostTell()}}
 setInterval(()=>{try{staleUI()}catch(e){}},3000);
 function driveOffCheck(spd){
   if(T.needLoc){if(spd!=null&&spd>5)T.needLoc=null;else if(T.lat!=null&&Date.now()-(T.posAt||0)<60000)chargePlace(T.needLoc)}
@@ -1372,7 +1392,7 @@ function sleepPark(atConnect,quietFor){quietFor=quietFor||'5 minutes';recOn(fals
   parked=true;parkedAt=Date.now();T.lastProbe=Date.now();goneAt=0;clearTimeout(retryT);retryAt=0;
   if(!atConnect){endTrip(EV?'vehicle asleep for '+quietFor:'car off for '+quietFor);if(CHS)endCharge();parkNote()}
   log((atConnect?'Vehicle off at connect: no readings taken.':'No answer from the vehicle for '+quietFor+': trip saved, background reading stopped.')+' Watching for the vehicle to wake: 12 V check every 2 minutes for 12 hours, and when the phone joins the car\'s Bluetooth');
-  if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);
+  if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,!((T.btUntil||0)>Date.now()));
   Object.keys(live).forEach(k=>live[k]=null);try{liveUI();fillHave()}catch(e){}setStat();
 }
 // while parked: a 12 V reading at the dongle only (no request to the vehicle itself), every 2 minutes
@@ -1381,15 +1401,16 @@ function parkedProbe(n,why){
   if(connected)T.lostAt=0;
   if(T.probeOff&&why!=='bt'&&!connected)return;
   if(n-parkedAt>12*3600e3&&why!=='bt'){if(!T.probeOff){T.probeOff=true;log('Parked for 12 hours: stopped checking. Open ChargeTide, or the car Bluetooth connecting, starts it again');if(window.CT_car&&CT_car.tick)CT_car.tick(false)}return}
-  if(why!=='bt'&&n-(T.lastProbe||0)<120000)return;T.lastProbe=n;
+  const quick=(T.btUntil||0)>n;if(T.btUntil&&!quick){T.btUntil=0;log('Van still not awake 3 minutes after the phone joined it: back to a check every 2 minutes');if(window.CT_car&&CT_car.tick)CT_car.tick(true,true)}
+  if(why!=='bt'&&n-(T.lastProbe||0)<(quick?14000:120000))return;T.lastProbe=n;
   if(connecting){if(connStart&&n-connStart>25000){connTry++;connecting=false;try{if(dev&&dev.gatt)dev.gatt.disconnect()}catch(e){}}return}
-  if(connected){exclusive(async()=>{const v=await read12();if(v!=null&&v>=13.2)wakeUp('12 V at '+v.toFixed(1)+' V'+(why==='bt'?', car Bluetooth connected':''));else if(why==='bt')log('Car Bluetooth connected, 12 V at '+(v!=null?v.toFixed(1)+' V':'?')+': not awake yet, checking again in 2 minutes')})}
+  if(connected){exclusive(async()=>{const v=await read12();if(v!=null&&v>=13.2)wakeUp('12 V at '+v.toFixed(1)+' V'+(why==='bt'||quick?', car Bluetooth connected':''));else if(why==='bt')log('Car Bluetooth connected, 12 V at '+(v!=null?v.toFixed(1)+' V':'?')+': not awake yet, checking every 15 seconds for 3 minutes')})}
   else if(savedDev()){if(!T.lostAt||why==='bt')T.lostAt=n;
     if(n-T.lostAt>30*60e3){if(!T.probeOff){T.probeOff=true;log('Dongle not found for 30 minutes: stopped searching. Open ChargeTide, or the car Bluetooth connecting, starts it again');if(window.CT_car&&CT_car.tick)CT_car.tick(false)}return}
     connect(true)}
 }
 async function wakeUp(why){
-  if(!parked)return;setTimeout(()=>recOn(true),3000);parked=false;T.probeOff=false;T.lastAnswer=Date.now();T.connAt=Date.now();T.prevT=0;T.prevKwh=null;
+  if(!parked)return;setTimeout(()=>recOn(true),3000);parked=false;T.btUntil=0;T.probeOff=false;T.lastAnswer=Date.now();T.connAt=Date.now();T.prevT=0;T.prevKwh=null;
   log('Vehicle awake ('+why+'): reading again');
   if(window.CT_bg){const m=await CT_bg.start();if(m)log(m)}
   if(window.CT_car&&CT_car.tick)CT_car.tick(true);setStat();exclusive(startCheck12);exclusive(checkFaults);
@@ -1404,11 +1425,11 @@ window.CT_carBt=name=>{
   if(!isVanBt(name)){log('Phone connected to Bluetooth: '+(name||'a device')+' (not the van, ignored)');return}
   log('Phone connected to Bluetooth: '+(name||'a device'));lastBt={name,t:Date.now()};
   if(userStop)return;
-  if(parked){if(T.probeOff){T.probeOff=false;parkedAt=Date.now();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true)}parkedProbe(Date.now(),'bt')}
+  if(parked){if(T.probeOff){T.probeOff=false;parkedAt=Date.now()}T.btUntil=Date.now()+180000;if(window.CT_car&&CT_car.tick)CT_car.tick(true,false);parkedProbe(Date.now(),'bt')}
   else if(!connected&&!connecting&&savedDev()){goneAt=0;connect(true)}
 };
 // the phone lost the van's Bluetooth: the van has gone or been switched off, so stop the quick retries
-window.CT_carBtGone=name=>{if(!isVanBt(name))return;log('Phone lost the van Bluetooth: '+(name||'?'));
+window.CT_carBtGone=name=>{if(!isVanBt(name))return;log('Phone lost the van Bluetooth: '+(name||'?'));if(T.btUntil){T.btUntil=0;if(parked&&window.CT_car&&CT_car.tick)CT_car.tick(true,true)}
   if(!connected&&!parked&&!userStop&&goneAt){parked=true;parkedAt=Date.now();T.lastProbe=Date.now();goneAt=0;connTry++;connecting=false;clearTimeout(retryT);retryAt=0;if(CHS)endCharge();endTrip('van Bluetooth gone');parkNote();log('Checking less often: every 2 minutes, and straight away when the phone joins the van again');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);setStat()}};
 // screen on and off, so a lost link can be matched to what the phone was doing
 window.CT_screen=st=>{T.screen=st;if(connected||connecting)log('Screen '+st)};
@@ -1638,7 +1659,7 @@ $('mnGo').addEventListener('click',()=>{$('mnNote').textContent='Reading your me
 /* ---------- privacy page ---------- */
 function showPriv(){const on=(a,b)=>'<li><b>'+a+'</b>'+b+'</li>';
   $('privList').innerHTML=(EV?on('ABRP (A Better Route Planner): '+(S.abrpOn&&$('abrpTok').value.trim()?'on':'off'),'Only if you tick Send to ABRP. Every 15 seconds while reading: battery %, health, speed, power, voltage, current, height and location, with your ABRP token. It goes to api.iternio.com, so ABRP can plan from your live charge.')+on('Octopus Energy: '+(okey()?'on':'off'),'Only if you add your key. The key, your account number and your meter numbers go to Octopus\'s own addresses, api.oegb-kraken.energy and api.octopus.energy, to read your tariff, prices, meter readings and smart charging slots. Nothing about the vehicle is sent.'):'')
-    +on('The log file you chose','Only if you set one up. It is written where you picked, such as OneDrive, so that service holds a copy. It has times, readings and events. It has no keys and no full VIN.')
+    +on('The log file you chose','Only if you set one up. It is written where you picked, such as OneDrive, so that service holds a copy. The log holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the names of Bluetooth devices your phone joins. It never holds your location, your keys or your full VIN.')
     +on('Files and logs you share','Only when you tap Share, Copy or Export, and only to where you choose. An export includes your trips, costs and the places you charged.')
     +(window.CT_NATIVE?'':on('This web page','Loads from GitHub, which sees that your browser asked for it, as with any website.'))
     +on('Nothing else','The dongle, notifications and Android Auto work on your phone and in the vehicle only.')}
@@ -1680,7 +1701,7 @@ function showEff(){
 function endTrip(why){
   if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,grm:!!TR.grm});
   if(TRIPS.length>300)TRIPS.splice(0,TRIPS.length-300);
-  log('Trip ended ('+why+'): '+TR.mi.toFixed(1)+' miles');TR=newTrip();altRef=null;saveTrip();saveEff();showTrip();showEff();
+  log('Trip ended ('+why+'): '+tripLine());TR=newTrip();altRef=null;saveTrip();saveEff();showTrip();showEff();
 }
 $('trNew').addEventListener('click',()=>endTrip('started a new one'));
 $('tripList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=TRIPS[+b.dataset.ti];if(!t)return;t.grm=!t.grm;saveEff();showEff()});
@@ -1764,19 +1785,20 @@ async function icePoll(){
   if(live.lph!=null&&gap>0&&gap<=15000){const L=live.lph*gap/3.6e6;TR.fuel+=L;
     if(spd!=null&&spd>3){const dm=spd*0.621371*gap/3.6e6;S.lt.mi+=dm;S.lt.kwh+=L;T.cmi+=dm;T.ckwh+=L;effAdd(dm,L)}}
   rollPush();live.roll=rollNow();instPush(now,spd,live.lph);
-  tripStep(now,spd,null);
+  tripSoc(live.fuelPct,now);tripStep(now,spd,null);
   if(now-T.lastSave>30000){T.lastSave=now;save();saveTrip();saveEff();if(S.tab==='trip')showEff()}
   liveUI(spd,null);
   if(now-T.lastFault>900000){if(T.lastFault)await checkFaults();T.lastFault=now}
   const left=iceLeft();
+  if(staleNow())lostTell();else{
   if(window.CT_bg)CT_bg.update((newFaultMsg&&activeFaults().some(([c,f])=>!f.ack)?newFaultMsg+' · ':'')+(live.fuelPct!=null?'Fuel '+Math.round(live.fuelPct)+'%':'Reading')+(left!=null?', about '+left+' miles left':''));
-  if(window.CT_car)CT_car.data({soc:live.fuelPct,miles:left,kw:null,spd});
+  if(window.CT_car)CT_car.data({soc:live.fuelPct,miles:left,kw:null,spd})}
   lowCheck(live.fuelPct,[15,8],'fuel');
 }
 const iceLeft=()=>live.fuelPct!=null?Math.round(live.fuelPct/100*pos('tank',50)*useMpk()):null;
 async function drivePoll(){
   if(!EV)return icePoll();
-  const soc=ok(await R.soc(),0,100);T.failPolls=soc==null?(T.failPolls||0)+1:0;if(soc!=null){T.lastAnswer=T.readAt=Date.now();if(!T.socChecked){T.socChecked=true;try{missedCharge(soc)}catch(e){}}live.soc=soc;const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}$('haveSub').textContent='Live from the dongle.';if(Date.now()-(T.lastSocSave||0)>30000){T.lastSocSave=Date.now();try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:soc,t:Date.now()}))}catch(e){}save()}}
+  const soc=ok(await R.soc(),0,100);T.failPolls=soc==null?(T.failPolls||0)+1:0;if(soc!=null){T.lastAnswer=T.readAt=Date.now();if(!T.socChecked){T.socChecked=true;try{missedCharge(soc)}catch(e){}}live.soc=soc;tripSoc(soc,Date.now());const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}$('haveSub').textContent='Live from the dongle.';if(Date.now()-(T.lastSocSave||0)>30000){T.lastSocSave=Date.now();try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:soc,t:Date.now()}))}catch(e){}save()}}
   let k=ok(await R.kwh(),0,kwhNew()*1.1);
   if(k!=null&&live.soc!=null){const exp=live.soc/100*kwh();if(Math.abs(k-exp)>exp*0.3+3)k=null}
   T.kEst=VEH==='ioniq5'||k==null;live.kwhLeft=k??(live.soc!=null?live.soc/100*kwh():null);
@@ -1816,8 +1838,8 @@ async function drivePoll(){
   liveUI(spd,inst);
   if(now-T.lastFault>900000){if(T.lastFault)await checkFaults();T.lastFault=now}
   const milesLeft=live.kwhLeft!=null?Math.round(live.kwhLeft*useMpk()):null;
-  if(window.CT_bg&&live.soc!=null&&milesLeft!=null)CT_bg.update((newFaultMsg&&activeFaults().some(([c,f])=>!f.ack)?newFaultMsg+' · ':'')+live.soc.toFixed(0)+'%, about '+milesLeft+' miles left'+(staleNow()?' (readings lost at '+hhmm(T.readAt)+')':''));
-  if(window.CT_car)CT_car.data({soc:live.soc,miles:milesLeft,kw:live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd});
+  if(window.CT_bg&&!staleNow()&&live.soc!=null&&milesLeft!=null)CT_bg.update((newFaultMsg&&activeFaults().some(([c,f])=>!f.ack)?newFaultMsg+' · ':'')+live.soc.toFixed(0)+'%, about '+milesLeft+' miles left'+'');
+  if(staleNow())lostTell();else if(window.CT_car)CT_car.data({soc:live.soc,miles:milesLeft,kw:live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd});
 }
 const ECOKEY=VK('chargetide-ecomax');
 const pubBest=()=>pos('pubE',VP.pub||4);
