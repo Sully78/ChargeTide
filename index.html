@@ -81,7 +81,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.6.0</p>
+<p class="note" style="margin:0" id="verLine">Version 1.6.1</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -550,8 +550,12 @@ const health=()=>Math.min(100,pos('soh',100))/100;
 const kwh=()=>kwhNew()*health(); // usable energy today
 const avgMpk=()=>EV?pos('avg',2.3):pos('mpg',40)/4.54609; // petrol cars work in miles per litre inside the app
 if(S.ltFix!==2){S.lt={mi:0,kwh:0};S.ltFix=2;setTimeout(()=>{save();log('Learned average reset (1.2 counting fix)')},0)}
-// miles per kWh to use: your last 30 miles when there is enough, otherwise your long-term average
-const useMpk=()=>live.roll??ltMpk();
+// miles per kWh to use: always the Economy tile's first page. It is never blank: 1.5 on first use, then the overall average once 10 miles are read, then the last 30 miles
+const ECOSTART=1.5;
+const overall=()=>S.lt.mi>=10&&S.lt.kwh>0.2?S.lt.mi/S.lt.kwh:null;
+const ecoMain=()=>rollNow()??overall()??ECOSTART;
+const ecoFrom=()=>rollNow()!=null?'from your last 30 miles.':overall()!=null?'your overall average (until 10 miles have been read).':'a starting figure (until 10 miles have been read).';
+const useMpk=()=>EV?ecoMain():live.roll??ltMpk();
 const ltMpk=()=>{const seed=50;return (S.lt.mi+seed)/(S.lt.kwh+seed/avgMpk())}; // learned long-term average
 function rangeAt(p,mpk){return p/100*kwh()*mpk}
 
@@ -613,8 +617,8 @@ $('learned').addEventListener('click',e=>{const c=e.target.dataset&&e.target.dat
 function showRange(){
   const lt=ltMpk();
   const p=live.soc??pc('have');
-  $('mlNow').textContent=Math.round(live.kwhLeft!=null?live.kwhLeft*useMpk():rangeAt(p,lt))+' miles';
-  $('mlNowSub').textContent=(live.soc!=null?(staleNow()?'Last read at '+hhmm(T.readAt)+': ':'From the dongle: ')+live.soc.toFixed(0)+'%':'At '+p+'% (your "I have" figure)')+', '+Math.round(health()*100)+'% battery health and '+lt.toFixed(2)+' miles per kWh.';
+  $('mlNow').textContent=Math.round(live.kwhLeft!=null?live.kwhLeft*useMpk():rangeAt(p,useMpk()))+' miles';
+  $('mlNowSub').textContent=(live.soc!=null?(staleNow()?'Last read at '+hhmm(T.readAt)+': ':'From the dongle: ')+live.soc.toFixed(0)+'%':'At '+p+'% (your "I have" figure)')+', '+Math.round(health()*100)+'% battery health and '+useMpk().toFixed(2)+' miles per kWh.';
   const d=pc('dSoc');
   $('dAns').textContent='About '+Math.round(rangeAt(d,lt))+' real miles';
   $('dSub').textContent='Worst trip: '+Math.round(rangeAt(d,pos('worst',1.8)))+' miles. Best trip: '+Math.round(rangeAt(d,pos('best',3)))+' miles. Each 1% is about '+(kwh()/100*lt).toFixed(1)+' miles.';
@@ -683,7 +687,7 @@ function logSave(){try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch
   try{localStorage.setItem(LOGKEY,JSON.stringify(logLines.slice(-LOGKEEP)));logSaveFail=false}catch(e){try{localStorage.setItem(LOGKEY,JSON.stringify(logLines.slice(-8000)))}catch(e2){}if(!logSaveFail){logSaveFail=true;evLines.push('Log: the phone could only keep the last 8,000 dongle lines; the log file still gets everything')}}}
 function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>LOGMAX)logLines.splice(0,logLines.length-LOGMAX);showLog();if(logT)return;logT=setTimeout(()=>{logSave();logT=null},15000)}
 showLog();
-const VER='1.6.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.6.1';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
 const logText=max=>{const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1490,7 +1494,7 @@ function instPush(t,spd,kw){if(spd==null||spd<=5||kw==null){INST=[];return}INST.
 function instNow(){if(!connected||!INST.length||Date.now()-INST[INST.length-1].t>10000)return null; // stopped, or no fresh reading
   const kw=INST.reduce((a,x)=>a+x.kw,0)/INST.length,mph=INST.reduce((a,x)=>a+x.mph,0)/INST.length;return kw<-0.5?'Regen':kw>0?mph/kw:99}
 function ecoTile(){const t=$('tlEco');if(!t)return;
-  const e=ECO.pg===0?rollNow():ECO.pg===1?(S.lt.mi>=1&&S.lt.kwh>0.2?S.lt.mi/S.lt.kwh:null):instNow(),f=$('eFill'),v=$('lvEco');
+  const e=ECO.pg===0?ecoMain():ECO.pg===1?overall()??ECOSTART:instNow(),f=$('eFill'),v=$('lvEco');
   $('lbEco').textContent=ECOP[ECO.pg];$('unEco').textContent=e==='Regen'?'':'mi/kWh';
   $('ecoDots').innerHTML=(ECO.lock?'<svg viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2.5 0h7V7a3.5 3.5 0 0 0-7 0z"/></svg>':'')+ECOP.map((x,i)=>'<i'+(i===ECO.pg?' class="on"':'')+'></i>').join('');
   t.setAttribute('aria-label','Economy, '+ECOP[ECO.pg]+(ECO.lock?', locked. Tap to unlock':'. Tap for the next page, hold 3 seconds to lock'));
@@ -1570,7 +1574,7 @@ function liveUI(spd,inst){
   if(on){
     const use=useMpk(),k=live.kwhLeft;
     $('lvMiles').textContent=Math.round(k*use);
-    $('lvSub').textContent=k.toFixed(1)+' kWh left. Using '+use.toFixed(2)+' miles per kWh, '+(live.roll!=null?'from your last 30 miles.':'your long-term average (until 10 miles have been read).');
+    $('lvSub').textContent=k.toFixed(1)+' kWh left. Using '+use.toFixed(2)+' miles per kWh, '+ecoFrom();
     const to10=(k-0.1*kwh())*use;$('lvWarn').textContent=live.soc<=25?'At this rate you will reach 10% in about '+Math.max(0,Math.round(to10))+' miles.':'';
     $('lvSoc').textContent=live.soc.toFixed(0);batFill(live.soc);kwhTile();ecoTile();tone($('lvSoc'),live.soc<=10?'c-red':live.soc<=20?'c-amb':'c-ok');
     {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;powTile(kw,spd)}
