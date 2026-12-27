@@ -87,7 +87,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.7.3</p>
+<p class="note" style="margin:0" id="verLine">Version 1.7.4</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -654,7 +654,7 @@ const VEHKEY='chargetide-veh';
 const PROF={
   vivaro:{name:'Vauxhall Vivaro-e (or another Stellantis EV)',ev:true,pub:3.2,src:'Vivaro-e Life XL 75 kWh: 3.18, Fleet News, best WLTP figure at the battery. For another vehicle, change it to match yours.'},
   ioniq5:{name:'Hyundai Ioniq 5',ev:true,pub:4.3,src:'Hyundai Ioniq 5 Long Range rear-wheel drive (2022 to 2024): 235 Wh a mile, EV Database, best WLTP figure at the battery. Other versions differ, so change it to match yours.',set:{pubE:4.3,kwh:74,avg:3.2,worst:2.5,best:4,vac:11,vdc:220}},
-  qashqai:{name:'Nissan Qashqai 1.6 petrol CVT, 2007 to 2013',ev:false,src:'Qashqai 1.6 petrol automatic (CVT), 2007 to 2013: 44.1 mpg, the official combined figure, from Honest John. The manual is 45.6 and the Stop/Start is 47.9, so change it if yours is one of those.',set:{tank:65,mpg:34,pubF:44.1}},
+  qashqai:{name:'Nissan Qashqai 1.6 petrol CVT, 2007 to 2013',ev:false,src:'Qashqai 1.6 petrol automatic (CVT), 2007 to 2013: 44.1 mpg, the official combined figure, from Honest John. The manual is 45.6 and the Stop/Start is 47.9, so change it if yours is one of those.',set:{tank:65,mpg:30,pubF:44.1}},
   other:{name:'Other petrol car (standard OBD only)',ev:false,src:'There is no published figure for a car ChargeTide does not know. Type yours in for the gold, or leave it blank and the tile is full at your own best.',set:{tank:50,mpg:40}}};
 let VEH='vivaro';try{const v=localStorage.getItem(VEHKEY);if(PROF[v])VEH=v}catch(e){}
 const VP=PROF[VEH],EV=!!VP.ev;$(EV?'pubSrc':'pubFSrc').textContent=VP.src||'';
@@ -670,7 +670,7 @@ const tnow=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+'
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
   if(s.have==null&&s.haveA!=null)s.have=s.haveA;if(s.ready==null&&(s.dep||s.cLeave))s.ready=s.dep||s.cLeave;
   if(s.plug&&s.plugAt&&Date.now()-s.plugAt<864e5){$('plug').value=s.plug;S.plugAt=s.plugAt}keep.forEach(k=>{if(s[k]!=null&&s[k]!=='')$(k).value=s[k]});
-  if(VEH==='qashqai'&&s.mpg==='38'&&(s.fuU||'mpg')==='mpg')$('mpg').value='34'; // the old starting guess was too high for the CVT
+  if(VEH==='qashqai'&&(s.mpg==='38'||s.mpg==='34')&&(s.fuU||'mpg')==='mpg')$('mpg').value='30'; // the old starting guess was too high for the CVT
   if(VEH==='qashqai'&&s.pubF==='45.6'&&(s.fuU||'mpg')==='mpg')$('pubF').value='44.1'; // 1.7.1 filled in the manual's figure
   for(const k of ['pubE','pubF'])if(s[k]==null&&VP.set&&VP.set[k]!=null)$(k).value=VP.set[k]; // a profile saved before published figures existed
   if(s.chg)S.chg=s.chg;if(s.tab)S.tab=s.tab;if(s.sessions)S.sessions={...S.sessions,...s.sessions};if(s.pending)S.pending=s.pending;if(s.lt)S.lt=s.lt;if(s.ltFix)S.ltFix=s.ltFix;if(Array.isArray(s.parkNote))S.parkNote=s.parkNote;S.abrpOn=!!s.abrpOn}catch(e){}
@@ -867,7 +867,7 @@ function logReply(cmd,r){const raw='> '+cmd+'  < '+(r==null?'(no reply)':r.repla
   const q=pq;pq=[];pushLine(q[0].t,'> poll '+q.map(x=>x.v).join(' '));showLog();if(!logT)logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 function log(s){s=priv(s);pollFlush();const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}pushLine(Date.now(),s);showLog();if(logT)return;logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 showLog();
-const VER='1.7.3';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.7.4';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
 const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
