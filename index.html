@@ -63,7 +63,7 @@ body.ice .evonly,body.notviv .vivonly{display:none!important}body:not(.ice) .ice
 <div class="hdr"><h1>ChargeTide</h1><button type="button" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button></div>
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
-<p class="note" style="margin:0" id="verLine">Version 1.4.9</p>
+<p class="note" style="margin:0" id="verLine">Version 1.5.0</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -401,7 +401,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
       <button id="logClear" type="button" class="small ghost">Clear log</button>
       <div class="hide" id="logFileBox"><button id="logFile" type="button" class="small ghost">New log file</button>
       <button id="logOpen" type="button" class="small ghost">Use an existing file</button>
-      <p class="note" id="logFileLine" style="margin:6px 0 0">Not set up. Make a new log file, or pick an existing one (for OneDrive, pick an existing file). The app writes its log there once a day and at the end of each drive. You can change it at any time.</p></div>
+      <p class="note" id="logFileLine" style="margin:6px 0 0">Not set up. Make a new log file, or pick an existing one (for OneDrive, pick an existing file). The app writes its log there every 30 minutes while reading, at the end of each drive, and once a day. You can change it at any time.</p></div>
       <pre id="log"></pre>
     </details>
   </section>
@@ -650,22 +650,27 @@ $('have').addEventListener('input',()=>{try{localStorage.setItem(VK('chargetide-
 const live={soc:null,kwhLeft:null,roll:null,soh:null,volt:null,amp:null,spd:null,rpm:null,cool:null,lph:null,fuelPct:null};
 const LOGKEY='chargetide-log',TESTKEY=VK('chargetide-test');
 let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
-let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTimeout(()=>{logShowT=null;if(S.tab==='setup')$('log').textContent=logLines.join('\n')},1000)}
+let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTimeout(()=>{logShowT=null;if(S.tab==='setup')$('log').textContent=logLines.slice(-3000).join('\n')},1000)}
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
-function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>300)evLines.splice(0,evLines.length-300);try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>3000)logLines.splice(0,logLines.length-3000);showLog();if(logT)return;logT=setTimeout(()=>{try{localStorage.setItem(LOGKEY,JSON.stringify(logLines))}catch(e){}logT=null},5000)}
+// a full day: up to 60,000 dongle lines in memory (about 8 hours of driving) and 2,000 events; the phone keeps the last 20,000 lines if the app restarts
+const LOGMAX=60000,LOGKEEP=20000,EVMAX=2000;let logSaveFail=false;
+function logSave(){try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}
+  try{localStorage.setItem(LOGKEY,JSON.stringify(logLines.slice(-LOGKEEP)));logSaveFail=false}catch(e){try{localStorage.setItem(LOGKEY,JSON.stringify(logLines.slice(-8000)))}catch(e2){}if(!logSaveFail){logSaveFail=true;evLines.push('Log: the phone could only keep the last 8,000 dongle lines; the log file still gets everything')}}}
+function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>LOGMAX)logLines.splice(0,logLines.length-LOGMAX);showLog();if(logT)return;logT=setTimeout(()=>{logSave();logT=null},15000)}
 showLog();
-const VER='1.4.9';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
-const logText=()=>'ChargeTide '+VER+' log\n\n=== Events (last 300) ===\n'+evLines.join('\n')+'\n\n=== Dongle lines (last 3000) ===\n'+logLines.join('\n');
-$('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText()});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(logText());$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
-$('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText());$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
-$('logClear').addEventListener('click',()=>{logLines=[];showLog();try{localStorage.removeItem(LOGKEY)}catch(e){}});
+const VER='1.5.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+// the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
+const logText=max=>{const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\n'+L.join('\n')+'\n\n=== End of log ===\n'};
+$('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(logText(8000));$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
+$('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText(8000));$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
+$('logClear').addEventListener('click',()=>{logLines=[];evLines=[];showLog();try{localStorage.removeItem(EVKEY)}catch(e){}try{localStorage.removeItem(LOGKEY)}catch(e){}});
 // the log file the user picked (for example in OneDrive): written once a day and at the end of each drive
 const LFKEY='chargetide-logfile-at';
-function lfLine(){try{CT_car.logFile().then(r=>{const n=r&&r.name;const at=+localStorage.getItem(LFKEY)||0;$('logFileLine').textContent=n?'Saving to '+n+(at?'. Last saved '+new Date(at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'.')+' Written once a day and at the end of each drive.':'Not set up. Make a new log file, or pick an existing one (for OneDrive, pick an existing file). The app writes its log there once a day and at the end of each drive. You can change it at any time.';$('logFile').textContent='New log file'}).catch(()=>{})}catch(e){}}
+function lfLine(){try{CT_car.logFile().then(r=>{const n=r&&r.name;const at=+localStorage.getItem(LFKEY)||0;$('logFileLine').textContent=n?'Saving to '+n+(at?'. Last saved '+new Date(at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'.')+' Written every 30 minutes while reading, at the end of each drive, and once a day.':'Not set up. Make a new log file, or pick an existing one (for OneDrive, pick an existing file). The app writes its log there every 30 minutes while reading, at the end of each drive, and once a day. You can change it at any time.';$('logFile').textContent='New log file'}).catch(()=>{})}catch(e){}}
 function logToFile(){try{if(!window.CT_car||!CT_car.writeLog)return;localStorage.setItem(LFKEY+'-try',String(Date.now()));
   CT_car.writeLog(logText()).then(()=>{localStorage.setItem(LFKEY,String(Date.now()));lfLine()}).catch(e=>{const m=String(e&&e.message||e);if(m!=='none')log('Log file: could not save it ('+m+'). Pick the file again in Settings.')})}catch(e){}}
-function logFileDue(){const t=+localStorage.getItem(LFKEY+'-try')||0;if(Date.now()-t>86400000)logToFile()}
+function logFileDue(){const t=+localStorage.getItem(LFKEY+'-try')||0;if(Date.now()-t>(connected&&!parked?1800000:86400000)){logSave();logToFile()}}
 if(window.CT_car&&CT_car.pickLog){$('logFileBox').classList.remove('hide');lfLine();
   const setLF=r=>{log('Log file set: '+((r&&r.name)||'chosen file'));logToFile()};
   $('logFile').addEventListener('click',()=>{CT_car.pickLog().then(setLF).catch(()=>{})});
@@ -680,7 +685,17 @@ const PREF=['e7810a71-73ae-499d-8c15-faa9aef0c3f2','0000fff0-0000-1000-8000-0080
 const dec8=new TextDecoder();
 function onData(e){const v=e.target.value;buf+=dec8.decode(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));if(buf.includes('>')&&waiter){const w=waiter;waiter=null;const out=buf;buf='';w(out)}}
 async function write(s){const data=new TextEncoder().encode(s);for(let i=0;i<data.length;i+=20){const part=data.slice(i,i+20);if(tx.properties.write)await tx.writeValue(part);else await tx.writeValueWithoutResponse(part)}}
-function send(cmd,ms=2500){const run=async()=>{if(!connected)return null;buf='';const p=new Promise(res=>{waiter=res;waitUntil=Date.now()+ms;setTimeout(()=>{if(waiter===res){waiter=null;res(buf?buf:null)}},ms)});try{await write(cmd+'\r')}catch(e){log('Write failed: '+(e&&e.message||e));waiter=null;return null}const r=await p;log('> '+cmd+'  < '+(r==null?'(no reply)':r.replace(/[\r\n]+/g,' | ').replace(/>/g,'').trim()));return r};busy=busy.then(run,run);return busy}
+// after a reply goes missing or the dongle says STOPPED, the next request first clears the line, so replies never get paired with the wrong request
+let needSync=false,syncN=0,syncLogAt=0;
+async function syncLink(){await new Promise(r=>setTimeout(r,300));waiter=null;buf='';
+  const p=new Promise(res=>{waiter=res;waitUntil=Date.now()+1500;setTimeout(()=>{if(waiter===res){waiter=null;res(null)}},1500)});
+  try{await write('\r')}catch(e){waiter=null;return}await p;await new Promise(r=>setTimeout(r,150));buf='';syncN++;
+  const n=Date.now();if(n-syncLogAt>60000){syncLogAt=n;log('Dongle line cleared after a missed or cut-off reply ('+syncN+' so far)')}}
+function send(cmd,ms=2500){const run=async()=>{if(!connected)return null;if(needSync){needSync=false;await syncLink()}buf='';const p=new Promise(res=>{waiter=res;waitUntil=Date.now()+ms;setTimeout(()=>{if(waiter===res){waiter=null;res(buf?buf:null)}},ms)});try{await write(cmd+'\r')}catch(e){log('Write failed: '+(e&&e.message||e));waiter=null;return null}const r=await p;if(r==null||/STOPPED/i.test(r))needSync=true;log('> '+cmd+'  < '+(r==null?'(no reply)':r.replace(/[\r\n]+/g,' | ').replace(/>/g,'').trim()));return r};busy=busy.then(run,run);return busy}
+// set up the dongle: reset, wait out the second banner some dongles send, then check each setting took
+async function initElm(){cur={};const z=await send('ATZ',4000);await new Promise(r=>setTimeout(r,1000));needSync=true;
+  for(const c of ['ATE0','ATL0','ATS0','ATH0','ATAT1','ATST96','ATSP6']){const r=await send(c);if(!r||!/OK/i.test(r)||/ELM|AT/i.test(r.replace(/OK/ig,''))){needSync=true;await send(c)}}
+  await send('ATI');cur={};return z}
 async function pickChars(srv){
   let svcs=[];try{svcs=await srv.getPrimaryServices()}catch(e){log('Could not list services: '+(e&&e.message||e))}
   log('Services: '+svcs.map(s=>s.uuid.slice(0,8)).join(', '));
@@ -694,7 +709,7 @@ async function pickChars(srv){
 }
 const DEVKEY='chargetide-dev',STOPKEY='chargetide-stopped';let userStop=false;try{userStop=localStorage.getItem(STOPKEY)==='1'}catch(e){}
 function setStop(on){userStop=on;try{on?localStorage.setItem(STOPKEY,'1'):localStorage.removeItem(STOPKEY)}catch(e){}}
-let retryT=null,connecting=false;
+let retryT=null,connecting=false,autoFails=0;
 function savedDev(){try{return JSON.parse(localStorage.getItem(DEVKEY)||'null')}catch(e){return null}}
 let retryAt=0,goneAt=0,parked=false,parkedAt=0,userStopAt=0,connStart=0,connTry=0;
 function retryLater(){clearTimeout(retryT);retryAt=0;if(userStop||parked||connected||!window.CT_NATIVE||!savedDev())return;if(!goneAt)goneAt=Date.now();retryAt=Date.now()+10000;if(window.CT_car&&CT_car.tick)CT_car.tick(true);retryT=setTimeout(()=>{if(!connected&&!connecting){retryAt=0;connect(true)}},10000)}
@@ -704,7 +719,11 @@ async function connect(auto){
   try{
     if(auto){
       const sd=savedDev();if(!sd){connecting=false;return}
-      if(navigator.bluetooth.savedDevice)dev=await navigator.bluetooth.savedDevice(sd.id,sd.name);
+      if(autoFails>=2&&navigator.bluetooth.scanFor){autoFails=0;log('Saved link failed twice: searching for '+(sd.name||'the dongle'));$('btStatus').textContent='Searching for '+(sd.name||'your dongle')+'...';
+        dev=await navigator.bluetooth.scanFor(sd.id,sd.name,8000);
+        if(!dev){log('Dongle not found by searching: trying again shortly');connecting=false;retryLater();return}
+        log('Dongle found by searching');if(dev.id!==sd.id){try{localStorage.setItem(DEVKEY,JSON.stringify({id:dev.id,name:dev.name||sd.name||''}))}catch(e){}}}
+      else if(navigator.bluetooth.savedDevice)dev=await navigator.bluetooth.savedDevice(sd.id,sd.name);
       else if(navigator.bluetooth.getDevices){const l=await navigator.bluetooth.getDevices();dev=l.find(d=>d.id===sd.id)||l.find(d=>d.name&&d.name===sd.name)||null}
       else dev=null;
       if(!dev){connecting=false;return}
@@ -722,12 +741,10 @@ async function connect(auto){
     [rx,tx]=await pickChars(srv);
     if(!rx){$('btStatus').textContent='Connected, but this dongle has no serial link I recognise. Share the dongle log with me.';log('No serial link found');return}
     rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
-    connected=true;cur={};if(lastBt&&Date.now()-lastBt.t<180000&&lastBt.name)learnVanBt(lastBt.name);setTimeout(sendVanBt,2000);
+    connected=true;autoFails=0;cur={};if(lastBt&&Date.now()-lastBt.t<180000&&lastBt.name)learnVanBt(lastBt.name);setTimeout(sendVanBt,2000);
     $('btStatus').textContent='Setting up the dongle...';
-    const z=await send('ATZ',4000);
+    const z=await initElm();
     if(!z){log('No answer to ATZ: link may be wrong');$('btStatus').textContent='The dongle is not answering. Share the dongle log with me.'}
-    for(const c of ['ATE0','ATL0','ATS0','ATH0','ATAT1','ATST96','ATSP6'])await send(c);
-    await send('ATI');
     if(parked){const v=await read12();connecting=false;
       if(v!=null&&v>=13.2){parked=true;await wakeUp('dongle found, 12 V at '+v.toFixed(1)+' V');}
       else{log('Dongle found, 12 V at '+(v!=null?v.toFixed(1)+' V':'?')+': vehicle still off');setStat();return}}
@@ -744,10 +761,10 @@ async function connect(auto){
     if(!parked)recOn(true);
     connecting=false;setStat();exclusive(startCheck12);exclusive(checkFaults);if(window.CT_car&&CT_car.tick)CT_car.tick(true);loop();
   }catch(e){connecting=false;if(!auto)connFail=e&&e.name==='NotFoundError'?'':'Could not connect';setStat();
-    if(auto){log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
+    if(auto){autoFails++;log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
     $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
 }
-function onGone(){recOn(false);connected=false;T.socChecked=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected');if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
+function onGone(){if(!connected)return;const upMin=T.connAt?Math.round((Date.now()-T.connAt)/60000):null;recOn(false);connected=false;T.socChecked=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected'+(userStop?'':' after '+(upMin!=null?upMin+' min':'?')+' connected (screen '+(T.screen||'?')+', app '+(document.visibilityState==='visible'?'on screen':'in the background')+')'));if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
 function stopDongle(){recOn(false);setStop(true);log('Stopped: no reconnecting, no 12 V checks and no waking on car Bluetooth until you tap Connect dongle');userStopAt=Date.now();parked=false;clearTimeout(retryT);retryAt=0;goneAt=0;if(window.CT_car&&CT_car.tick)CT_car.tick(false);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
 $('btConnect').addEventListener('click',()=>{if(connected&&dev)stopDongle();else connect(false)});
 let stopT=0;function stopFromNote(){const n=Date.now();if(n-stopT<3000)return;stopT=n;log('Stop tapped on the notification');stopDongle()}
@@ -982,7 +999,7 @@ let abrpN=0,abrpWhy='';
 function abrpSkip(w){if(w!==abrpWhy){abrpWhy=w;if(w)log('ABRP not sending: '+w)}}
 function abrpSend(){
   const tok=$('abrpTok').value.trim();
-  if(!S.abrpOn)return abrpSkip('Send to ABRP is not ticked');if(!tok)return abrpSkip('no ABRP token');if(live.soc==null)return abrpSkip('no charge reading from the vehicle yet');
+  if(!S.abrpOn)return abrpSkip('Send to ABRP is not ticked');if(!tok)return abrpSkip('no ABRP token');if(live.soc==null)return abrpSkip('no charge reading from the vehicle yet');if(!T.lastAnswer||Date.now()-T.lastAnswer>20000)return abrpSkip('no fresh reading from the vehicle');
   abrpSkip('');
   const now=Date.now();if(now-abrpLast<15000)return;abrpLast=now;
   const t={utc:Math.round(now/1000),soc:+live.soc.toFixed(1)};
@@ -1068,14 +1085,20 @@ function showTrip(){
   $('trUp').textContent=Math.round(TR.up)+' m';$('trDown').textContent=Math.round(TR.down)+' m';
 }
 /* ---------- driving off: counts as unplugged ---------- */
+// a short note for when the van is next parked, never while driving
+function parkNote(){const m=S.parkNote;if(!m)return;S.parkNote=null;save();if(window.CT_alert)CT_alert('ChargeTide',m);else $('btStatus').textContent=m;log('Note shown after parking: '+m)}
 function driveOffCheck(spd){
   if(!EV)return;
   T.moveN=spd!=null&&spd>5?(T.moveN||0)+1:0;
   if(T.moveN<3||!($('plug').value||S.pending||CHS))return;   // moving for 3 reads in a row
-  if(CHS)endCharge();
+  const hadCh=!!CHS;if(CHS)endCharge();
   const last=CHARGES.length?CHARGES[CHARGES.length-1]:null,same=last&&S.pending&&last.start>=S.pending.t-600000;
   if(S.pending){if(live.soc!=null)learnFrom(same&&last.socTo!=null?last.socTo:live.soc,same?last.end:Date.now());else S.pending=null}
-  $('plug').value='';S.plugAt=null;save();all();log('Driving off: unplugged, charge finished');
+  const fresh=last&&Date.now()-last.end<600000;
+  if(hadCh&&last){S.parkNote='Charge saved: '+(last.socFrom!=null?Math.round(last.socFrom)+'%':'?')+' to '+(last.socTo!=null?Math.round(last.socTo)+'%':'?')+', about '+last.kwh.toFixed(1)+' kWh.';log('Driving off: charge finished and saved')}
+  else if(fresh&&last.est)log('Driving off: unplugged (the missed charge was already logged)');
+  else log('Driving off: marked as unplugged. No charge was recorded');
+  $('plug').value='';S.plugAt=null;save();all();
 }
 
 /* ---------- vehicle asleep, charging log, 12 V at start, alerts, GRm ---------- */
@@ -1100,10 +1123,10 @@ function ingestRec(o,gapFrom,gapTo){
   try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:live.soc,t:prev.t}))}catch(e){}
   saveTrip();saveEff();recSave();save();try{liveUI(live.spd,null)}catch(e){}
 }
-function sleepPark(atConnect){recOn(false);setTimeout(logToFile,1500);
+function sleepPark(atConnect,quietFor){quietFor=quietFor||'5 minutes';recOn(false);setTimeout(()=>{logSave();logToFile()},1500);
   parked=true;parkedAt=Date.now();T.lastProbe=Date.now();goneAt=0;clearTimeout(retryT);retryAt=0;
-  if(!atConnect){endTrip(EV?'vehicle asleep for 5 minutes':'car off for 5 minutes');if(CHS)endCharge()}
-  log((atConnect?'Vehicle off at connect: no readings taken.':'No answer from the vehicle for 5 minutes: trip saved, background reading stopped.')+' Watching for the vehicle to wake: 12 V check every 2 minutes for 12 hours, and when the phone joins the car\'s Bluetooth');
+  if(!atConnect){endTrip(EV?'vehicle asleep for '+quietFor:'car off for '+quietFor);if(CHS)endCharge();parkNote()}
+  log((atConnect?'Vehicle off at connect: no readings taken.':'No answer from the vehicle for '+quietFor+': trip saved, background reading stopped.')+' Watching for the vehicle to wake: 12 V check every 2 minutes for 12 hours, and when the phone joins the car\'s Bluetooth');
   if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);
   Object.keys(live).forEach(k=>live[k]=null);try{liveUI();fillHave()}catch(e){}setStat();
 }
@@ -1139,6 +1162,13 @@ window.CT_carBt=name=>{
   if(parked){if(T.probeOff){T.probeOff=false;parkedAt=Date.now();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true)}parkedProbe(Date.now(),'bt')}
   else if(!connected&&!connecting&&savedDev()){goneAt=0;connect(true)}
 };
+// the phone lost the van's Bluetooth: the van has gone or been switched off, so stop the quick retries
+window.CT_carBtGone=name=>{if(!isVanBt(name))return;log('Phone lost the van Bluetooth: '+(name||'?'));
+  if(!connected&&!parked&&!userStop&&goneAt){parked=true;parkedAt=Date.now();T.lastProbe=Date.now();goneAt=0;connTry++;connecting=false;clearTimeout(retryT);retryAt=0;if(CHS)endCharge();endTrip('van Bluetooth gone');parkNote();log('Checking less often: every 2 minutes, and straight away when the phone joins the van again');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);setStat()}};
+// screen on and off, so a lost link can be matched to what the phone was doing
+window.CT_screen=st=>{T.screen=st;if(connected||connecting)log('Screen '+st)};
+// the phone itself reports the dongle's link dropping, with its reason when it gives one
+window.CT_bleGone=(name,why)=>{if(connected||connecting)log('Phone reports the dongle link dropped'+(why!=null&&why!==''?' (reason '+why+')':''))};
 const V12KEY=VK('chargetide-v12');let V12=[];try{V12=JSON.parse(localStorage.getItem(V12KEY)||'[]')}catch(e){}
 async function startCheck12(){const v=await read12();if(v==null)return;V12.push({t:Date.now(),v});if(V12.length>300)V12.splice(0,V12.length-300);try{localStorage.setItem(V12KEY,JSON.stringify(V12))}catch(e){}log('12 V at start: '+v.toFixed(1)+' V');show12(v);show12Log()}
 function show12Log(){
@@ -1187,7 +1217,7 @@ function missedCharge(soc){let L=null;try{L=JSON.parse(localStorage.getItem(VK('
   const last=CHARGES.length?CHARGES[CHARGES.length-1]:null;if(last&&last.end>L.t)return;
   const k=up/100*kwh(),h=(now-L.t)/3.6e6,c={start:L.t,end:now,socFrom:L.v,socTo:soc,kwh:k,peak:null,chg:guessChg(k/h),cost:null,est:true};
   CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);saveCh();try{showCharges()}catch(e){}
-  log('Missed charge found: battery '+Math.round(L.v)+'% when last seen, now '+Math.round(soc)+'%. Logged about '+k.toFixed(1)+' kWh between those times')}
+  log('Missed charge found: battery '+Math.round(L.v)+'% when last seen, now '+Math.round(soc)+'%. Logged about '+k.toFixed(1)+' kWh between those times');S.parkNote='Missed charge found: '+Math.round(L.v)+'% to '+Math.round(soc)+'%, about '+k.toFixed(1)+' kWh (an estimate, as ChargeTide could not see it happen).';save()}
 function endCharge(){
   if(!CHS)return;const c={start:CHS.start,end:CHS.lastChg,socFrom:CHS.socFrom,socTo:CHS.socTo,kwh:CHS.kwh,peak:CHS.peak,chg:guessChg(CHS.peak),cost:null};CHS=null;
   if(c.kwh>=0.2){CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);log('Charge logged: '+c.kwh.toFixed(1)+' kWh, '+CHN[c.chg])}
@@ -1285,6 +1315,14 @@ let spdOver=0;function spdTone(mph){const lim=pos('spdRed',71),el=$('tlSpd');con
   else{spdOver=0;el.classList.remove('sp-red')}}
 function gps(){if(gpsId!=null||!navigator.geolocation)return;gpsId=navigator.geolocation.watchPosition(p=>{const c=p.coords;showGpsSpeed(c);if(c.accuracy<100){T.lat=c.latitude;T.lon=c.longitude;T.alt=c.altitude;T.posAt=Date.now()}if(c.speed!=null&&c.accuracy<50){T.gpsSpd=c.speed*3.6;T.gpsAt=Date.now()}else if(gpsPrev&&c.accuracy<50){const dt=(p.timestamp-gpsPrev.t)/3600000;if(dt>0){const R0=6371,toR=Math.PI/180,dLat=(c.latitude-gpsPrev.la)*toR,dLon=(c.longitude-gpsPrev.lo)*toR,a=Math.sin(dLat/2)**2+Math.cos(gpsPrev.la*toR)*Math.cos(c.latitude*toR)*Math.sin(dLon/2)**2;T.gpsSpd=2*R0*Math.asin(Math.sqrt(a))/dt;T.gpsAt=Date.now()}}gpsPrev={t:p.timestamp,la:c.latitude,lo:c.longitude}},()=>{},{enableHighAccuracy:true})}
 let polling=false;
+// no readings: if the 12 V says the van is still on, redo the dongle set-up; if not, the van is off
+function quietCheck(n){if(parked||T.offCheck||testing)return false;const quiet=n-(T.lastAnswer||T.connAt||n);
+  const fail=(T.failPolls||0)>=4&&n-(T.restarted||0)>60000,off=quiet>60000;
+  if(!fail&&!off)return false;T.offCheck=true;
+  exclusive(async()=>{try{needSync=true;const v=await read12();
+    if(v!=null&&v>=13.2&&quiet<300000){if(n-(T.restarted||0)>60000){T.restarted=n;T.failPolls=0;log('Readings failing'+(off?' for 1 minute':'')+', but 12 V is '+v.toFixed(1)+' V so the van is on: setting the dongle up again');await initElm()}}
+    else if(off){log('No readings for 1 minute'+(v!=null?', 12 V '+v.toFixed(1)+' V':'')+': treating the van as off');sleepPark(false,quiet>=120000?Math.round(quiet/60000)+' minutes':'1 minute')}}
+   finally{T.offCheck=false}});return true}
 async function pollOnce(){if(polling||testing||!connected)return;polling=true;try{await exclusive(async()=>{await drivePoll();const n=Date.now();if(n-T.lastFull>(S.tab==='battery'?6000:20000)){T.lastFull=n;await batteryPoll()}})}catch(e){log('Loop error: '+(e&&e.message||e))}polling=false}
 // Android app: the phone's background service calls this every 2 seconds, so reading keeps a steady pace with the screen off
 window.CT_tick=()=>{try{logFileDue()}catch(e){}
@@ -1293,15 +1331,16 @@ window.CT_tick=()=>{try{logFileDue()}catch(e){}
    if((n-last>8000&&connected&&!parked)||n-last>45000){if(window.CT_car&&CT_car.take)CT_car.take().then(o=>ingestRec(o,last,n)).catch(()=>ingestRec(null,last,n));else ingestRec(null,last,n)}}
   if(waiter&&n>waitUntil+300){const w=waiter;waiter=null;w(buf?buf:null)}
   if(parked){parkedProbe(n);return}
-  if(connected){const quiet=n-(T.lastAnswer||T.connAt||n);if(quiet>300000&&document.visibilityState!=='visible'&&!parked){sleepPark();return}pollOnce();return}
+  if(connected){if(quietCheck(n))return;pollOnce();return}
   if(connecting&&connStart&&n-connStart>25000){connTry++;connecting=false;log('Connecting took too long: trying again shortly');try{if(dev&&dev.gatt)dev.gatt.disconnect()}catch(e){}retryLater();setStat()}
-  if(goneAt&&n-goneAt>300000&&!parked){parked=true;parkedAt=n;T.lastProbe=n;goneAt=0;connTry++;connecting=false;clearTimeout(retryT);if(CHS)endCharge();retryAt=0;endTrip('vehicle off for 5 minutes');log('Dongle not found for 5 minutes: trip saved, background reading stopped. Trying again every 2 minutes for 12 hours');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);setStat();return}
+  if(goneAt&&n-goneAt>300000&&!parked){parked=true;parkedAt=n;T.lastProbe=n;goneAt=0;connTry++;connecting=false;clearTimeout(retryT);if(CHS)endCharge();retryAt=0;endTrip('vehicle off for 5 minutes');parkNote();log('Dongle not found for 5 minutes: trip saved, background reading stopped. Trying again every 2 minutes for 12 hours');if(window.CT_bg)CT_bg.stop();if(window.CT_car&&CT_car.tick)CT_car.tick(true,true);setStat();return}
   if(retryAt&&n>=retryAt&&!connecting){retryAt=0;connect(true)}
 };
 async function loop(){
   if(window.CT_car&&CT_car.tick)return;
   // gentle polling: a handful of requests, then a rest
   while(connected){
+    if(quietCheck(Date.now())){await new Promise(r=>setTimeout(r,2000));continue}
     if(!testing&&(window.CT_NATIVE||document.visibilityState==='visible')){try{await exclusive(async()=>{await drivePoll();const n=Date.now();if(n-T.lastFull>(S.tab==='battery'?6000:20000)){T.lastFull=n;await batteryPoll()}})}catch(e){log('Loop error: '+(e&&e.message||e))}}
     await new Promise(r=>setTimeout(r,2000));
   }
@@ -1333,7 +1372,7 @@ async function icePoll(){
 const iceLeft=()=>live.fuelPct!=null?Math.round(live.fuelPct/100*pos('tank',50)*useMpk()):null;
 async function drivePoll(){
   if(!EV)return icePoll();
-  const soc=ok(await R.soc(),0,100);if(soc!=null){T.lastAnswer=Date.now();if(!T.socChecked){T.socChecked=true;try{missedCharge(soc)}catch(e){}}live.soc=soc;const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}$('haveSub').textContent='Live from the dongle.';if(Date.now()-(T.lastSocSave||0)>30000){T.lastSocSave=Date.now();try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:soc,t:Date.now()}))}catch(e){}save()}}
+  const soc=ok(await R.soc(),0,100);T.failPolls=soc==null?(T.failPolls||0)+1:0;if(soc!=null){T.lastAnswer=Date.now();if(!T.socChecked){T.socChecked=true;try{missedCharge(soc)}catch(e){}}live.soc=soc;const r=String(Math.round(soc));if($('have').value!==r&&document.activeElement!==$('have')){$('have').value=r;calc()}$('haveSub').textContent='Live from the dongle.';if(Date.now()-(T.lastSocSave||0)>30000){T.lastSocSave=Date.now();try{localStorage.setItem(VK('chargetide-lastsoc'),JSON.stringify({v:soc,t:Date.now()}))}catch(e){}save()}}
   let k=ok(await R.kwh(),0,kwhNew()*1.1);
   if(k!=null&&live.soc!=null){const exp=live.soc/100*kwh();if(Math.abs(k-exp)>exp*0.3+3)k=null}
   live.kwhLeft=k??(live.soc!=null?live.soc/100*kwh():null);
@@ -1363,8 +1402,10 @@ async function drivePoll(){
    else if(VEH==='vivaro'&&wasCh&&!CHS){T.chCable=0;await readCable('after the charge stopped')}}
   // daily Test my vehicle, run by itself once the van has been on and standing still for 2 minutes
   if(!testing&&spd!=null&&spd<1)T.stillSince=T.stillSince||now;else T.stillSince=0;
-  if(!testing&&T.stillSince&&now-T.stillSince>120000&&now-(+localStorage.getItem(VK('chargetide-testat'))||0)>86400000){testing=true;T.stillSince=0;
-    try{localStorage.setItem(VK('chargetide-testat'),String(now))}catch(e){}log('Daily test: the van is on and parked, so Test my vehicle is running by itself');setTimeout(()=>exclusive(runTest),0)}
+  if(!testing&&T.stillSince&&now-T.stillSince>120000&&soc!=null&&now-(+localStorage.getItem(VK('chargetide-testat'))||0)>86400000){testing=true;T.stillSince=0;
+    setTimeout(()=>exclusive(async()=>{let ps=3;if(VEH==='vivaro'){ps=null;try{const b=await req(ROUTES.v6a2,'D818');ps=b&&b.length?b[0]:null}catch(e){}}
+      if(ps!==3&&ps!==4){testing=false;log('Daily test held: the van did not say it is Ready');return}
+      try{localStorage.setItem(VK('chargetide-testat'),String(Date.now()))}catch(e){}log('Daily test: the van is on and parked, so Test my vehicle is running by itself');await runTest()}),0)}
   driveOffCheck(spd);
   lowCheck(live.soc,[20,10],'battery');
   if(now-T.lastSave>30000){T.lastSave=now;save();saveTrip();saveEff();if(S.tab==='trip')showEff()}

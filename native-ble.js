@@ -43,23 +43,32 @@
     return ch;
   }
 
+  // one disconnect listener per dongle for the whole app, however many times it reconnects;
+  // a loss is passed only to the newest connection, and only once
+  const latest = {}, listening = {};
+  async function listenOnce(deviceId) {
+    if (listening[deviceId]) return;
+    listening[deviceId] = true;
+    let lastAt = 0;
+    await BLE.addListener('disconnected|' + deviceId, () => {
+      const d = latest[deviceId], n = Date.now();
+      if (!d || n - lastAt < 1500) return;
+      lastAt = n;
+      d.gatt.connected = false;
+      (d._ev.gattserverdisconnected || []).forEach(f => f({ target: d }));
+    });
+  }
   function makeDevice(deviceId, name) {
     const ev = {};
     const dev = {
-      id: deviceId, name,
+      id: deviceId, name, _ev: ev,
       addEventListener(t, f) { (ev[t] = ev[t] || []).push(f); },
       gatt: {
         connected: false,
         async connect() {
           await init();
-          // one disconnect listener per dongle; adding one on every try made each loss fire many times
-          if (!dev._listening) {
-            dev._listening = true;
-            await BLE.addListener('disconnected|' + deviceId, () => {
-              dev.gatt.connected = false;
-              (ev.gattserverdisconnected || []).forEach(f => f({ target: dev }));
-            });
-          }
+          latest[deviceId] = dev;
+          await listenOnce(deviceId);
           await BLE.connect({ deviceId, timeout: 15000 });
           dev.gatt.connected = true;
           return {
@@ -85,7 +94,22 @@
       return makeDevice(r.deviceId, r.name);
     },
     // the app can reconnect to a dongle it has used before without the picker
-    async savedDevice(id, name) { await init(); return makeDevice(id, name); }
+    async savedDevice(id, name) { await init(); return makeDevice(id, name); },
+    // when the saved link keeps failing, search for the dongle afresh, as picking it from the list does
+    async scanFor(id, name, ms) {
+      await init();
+      let found = null;
+      try {
+        await BLE.requestLEScan({ allowDuplicates: false }, r => {
+          const d = r && r.device;
+          if (!found && d && (d.deviceId === id || (name && (d.name === name || r.localName === name)))) found = d;
+        });
+      } catch (e) { return null; }
+      const end = Date.now() + (ms || 8000);
+      while (!found && Date.now() < end) await new Promise(r => setTimeout(r, 250));
+      try { await BLE.stopLEScan(); } catch (e) {}
+      return found ? makeDevice(found.deviceId, found.name || name) : null;
+    }
   };
   try { Object.defineProperty(navigator, 'bluetooth', { value: nativeBt, configurable: true, writable: true }); }
   catch (e) { window.CT_btErr = String(e); }
