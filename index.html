@@ -75,19 +75,25 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
 #tlEco .dots i{width:3cqw;height:3cqw;border-radius:50%;background:var(--line)}#tlEco .dots i.on{background:var(--ink)}
 #tlEco .dots svg{height:5.4cqw;width:5.4cqw;fill:var(--ink)}
 #tlEco .cd{position:absolute;left:18%;width:64%;bottom:calc(12.5% + 1.1cqw);height:1.3cqw;z-index:2}
+#tlEco.gold{box-shadow:inset 0 0 0 2px #ffd84d!important}#tlEco.gold b{color:light-dark(#8a6500,#ffdf5e)}#tlEco.gold .pf{background:linear-gradient(180deg,#fff3b0,#ffcf24)!important}#tlEco.gold .lb{color:light-dark(#8a6500,#ffdf5e);font-weight:700}
+#lvSub:empty,#lvWarn:empty{display:none}
+.chk.src li{display:block}.chk.src b{display:block;text-align:start}
+.seg{display:flex;gap:8px;margin:10px 0}.seg button{margin:0;min-height:48px;font-size:16px;background:var(--bg);color:var(--teal);border:2px solid var(--teal)}.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.key{-webkit-text-security:disc}
 #tlEco .cd i{display:block;height:100%;width:0;border-radius:1cqw;background:var(--teal)}
 </style>
 <div class="hdr"><h1>ChargeTide</h1><button type="button" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button></div>
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.6.1</p>
+<p class="note" style="margin:0" id="verLine">Version 1.7.0</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
   <button type="button" data-t="battery" id="navBat" aria-label="Battery"></button>
   <button type="button" data-t="trip" aria-label="Trip"></button>
   <button type="button" data-t="charge" class="evonly" aria-label="Charge"></button>
+  <button type="button" data-t="money" class="evonly" aria-label="Money"></button>
   <button type="button" data-t="setup" aria-label="Settings"></button>
 </nav>
 
@@ -104,7 +110,6 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <h2>Miles left now</h2>
     <p class="big" id="mlNow">–</p>
     <p class="sub" id="mlNowSub"></p>
-    <p class="sub" id="cableLine"></p>
   </section>
 
   <label>Charger</label>
@@ -149,8 +154,12 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <label for="plug">Plugged in at</label>
     <input id="plug" type="time">
     <button id="now" type="button" class="alt">Plugged in now</button>
+    <p class="sub hide" id="pnMsg" role="status" style="margin-top:10px"></p>
+    <button id="pnChg" type="button" class="small ghost hide">Change</button>
     <div id="soc" class="pop hide">
-      <label for="socIn">Now add your current charge (%)</label>
+      <label for="socT">Plugged in at</label>
+      <input id="socT" type="time">
+      <label for="socIn">Charge then (%)</label>
       <input id="socIn" type="number" inputmode="decimal">
       <button id="socOk" type="button">Done</button>
     </div>
@@ -172,9 +181,18 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
 
   <section>
     <h2>Charging log</h2>
-    <p class="note">Logged by itself while ChargeTide is connected during a charge. Home and granny costs use your tariff in Settings. For public chargers, tap Add cost.</p>
+    <p class="note">Logged by itself while ChargeTide is connected during a charge. Home and granny costs use your tariff in Settings. For public chargers, tap Add price. Next time at the same charger, the last price is filled in for you.</p>
     <p class="sub" id="chSum"></p>
     <ul class="chk" id="chList"></ul>
+  </section>
+
+  <section>
+    <details><summary>Where these figures come from</summary><ul class="chk src">
+      <li><b>Miles left</b>An estimate: energy in the battery times the Economy tile's first page.</li>
+      <li><b>Charging times and rates</b>Estimates, from your own past charges once it has learned them. Until then, from the charger's power and usual losses.</li>
+      <li><b>Charging log</b>Battery current and voltage while ChargeTide could see the charge. A charge it could not see is worked out from the battery % before and after.</li>
+      <li><b>Costs</b>Your Octopus prices if you have added your key, otherwise your own figures in Settings. Public chargers use the price you typed in.</li>
+    </ul></details>
   </section>
 
   <section>
@@ -229,7 +247,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <p class="warn hide" id="lostLine" role="status" style="margin:0 0 10px"></p>
     <div class="bigtiles">
       <div id="tlSpd"><span class="lb">Speed (GPS)</span><b id="gpsMph">–</b><i class="un">mph</i></div>
-      <div><span class="lb">Distance remaining</span><b id="lvMiles">–</b><i class="un">miles</i></div>
+      <div><span class="lb">Distance left, estimated</span><b id="lvMiles">–</b><i class="un">miles</i></div>
       <div id="tlSoc"><i class="pf bf" id="bFill"></i><i class="pbox"></i><span class="lb" id="lbSoc">Battery</span><b id="lvSoc">–</b><i class="un">%</i></div>
       <div id="tlDir"><i class="pf" id="pFill"></i><i class="pbox"></i><span class="lb" id="lbDir">Power</span><b id="lvDir">–</b><i class="un" id="unDir">kW</i></div>
       <div id="tlKwh"><i class="pf bf" id="kFill"></i><i class="pbox"></i><span class="lb" id="lbKwh">kWh remaining</span><b id="lvKwh">–</b><i class="un">kWh</i></div>
@@ -238,6 +256,14 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <p class="sub" id="lvSub" style="margin-top:10px"></p>
     <p class="warn" id="lvWarn"></p>
     <p class="note hide" id="unconf"></p>
+    <details><summary>Where these figures come from</summary><ul class="chk src">
+      <li><b>Speed</b>Your phone's GPS.</li>
+      <li class="evonly"><b>Battery % and kWh</b>The vehicle's battery computer. If the kWh reading is missing, it is worked out from the % and the tile says estimated.</li>
+      <li class="evonly"><b>Distance left</b>An estimate: kWh remaining times the Economy tile's first page.</li>
+      <li class="evonly"><b>Power</b>Battery voltage times current, so it is power at the battery, not at the wheels.</li>
+      <li class="evonly"><b>Economy</b>Last 30 miles and Overall: battery energy used and miles driven while ChargeTide was reading. Instant: the last 10 seconds. Full on the tile is the published best in Settings, or your own best if higher. Gold with a star means you have reached the published best.</li>
+      <li class="iceonly"><b>Fuel, fuel use and distance left</b>Fuel level and engine air flow from the car. Fuel use and distance left are estimates.</li>
+    </ul></details>
     <label class="keep" style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:17px"><input type="checkbox" id="keepOn" style="width:26px;height:26px"> Keep screen on while ChargeTide is open</label>
     <p class="note" style="margin-top:6px">Mount your phone and leave it alone while driving.</p>
   </section>
@@ -280,7 +306,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <p class="warn hide" id="batLost" style="margin:4px 0 0"></p>
     <div class="tiles">
       <div class="evonly"><span>Health</span><b id="bSoh">–</b></div>
-      <div class="evonly"><span>Capacity today</span><b id="bCap">–</b></div>
+      <div class="evonly"><span>Capacity today, worked out</span><b id="bCap">–</b></div>
       <div class="evonly"><span>Energy left</span><b id="bKwh">–</b></div>
       <div class="evonly"><span>Voltage</span><b id="bVolt">–</b></div>
       <div class="evonly"><span>Current</span><b id="bAmp">–</b></div>
@@ -306,6 +332,15 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <button id="readSoh" type="button" class="ghost evonly">Read every cell's health</button>
     <p class="sub" id="cellSub" style="margin-top:10px"></p>
     <div class="cells" id="cells"></div>
+  </section>
+  <section>
+    <details><summary>Where these figures come from</summary><ul class="chk src">
+      <li class="evonly"><b>Health, voltage, current, temperatures and cells</b>The vehicle's battery computer.</li>
+      <li class="evonly"><b>Capacity today</b>Worked out: battery health times the usable size when new, in Settings.</li>
+      <li><b>12 V battery</b>Read by the dongle at the OBD socket, about 0.1 to 0.2 V below the battery itself.</li>
+      <li class="vivonly"><b>Outside temperature and odometer</b>The vehicle, checked against this van's own dashboard.</li>
+      <li class="iceonly"><b>Coolant, revs, fuel level and fuel use</b>Standard readings from the engine computer. Fuel use is an estimate from air flow.</li>
+    </ul></details>
   </section>
   <section id="recBox">
     <h2>Records</h2>
@@ -345,7 +380,7 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     </div>
     <button id="trGrm" type="button" class="alt" aria-pressed="false">This trip: personal (tap to change)</button>
     <button id="trNew" type="button" class="ghost">Start a new trip</button>
-    <p class="note" style="margin-top:10px">Speed, distance, climb and descent come from the phone's GPS. Energy figures come from the vehicle's battery current.</p>
+    <p class="note" style="margin-top:10px">Speed, distance, climb and descent come from the phone's GPS. Energy figures are worked out from the vehicle's battery voltage and current. Trip and GRm costs are estimates.</p>
   </section>
   <section id="grmBox">
     <h2>GRm trips</h2>
@@ -362,6 +397,68 @@ body.stale #bFill,body.stale #pFill,body.stale #kFill{background:#8a8f93!importa
     <h2 style="margin-top:18px">Recent trips</h2>
     <p class="note">A trip ends when the vehicle has been off for 5 minutes.</p>
     <ul class="chk" id="tripList"></ul>
+  </section>
+</div>
+
+<!-- MONEY -->
+<div id="t-money" class="hide">
+  <section>
+    <h2>Electricity</h2>
+    <p class="note" id="mnNote"></p>
+    <div class="seg" role="group" aria-label="Show by"><button type="button" data-mp="day">Day</button><button type="button" data-mp="week">Week</button><button type="button" data-mp="month">Month</button></div>
+    <p class="sub" id="mnWhen" style="font-weight:700"></p>
+    <div class="tiles">
+      <div><span>Bought</span><b id="mnBuy">–</b><span id="mnBuyK"></span></div>
+      <div><span>Van share, estimated</span><b id="mnVan">–</b><span id="mnVanK"></span></div>
+      <div><span>Exported</span><b id="mnOut">–</b><span id="mnOutK"></span></div>
+      <div><span>Net, with standing charge</span><b id="mnNet">–</b><span id="mnStand"></span></div>
+    </div>
+    <p class="sub" id="mnSlots" style="margin-top:10px"></p>
+    <ul class="chk" id="mnList"></ul>
+    <button type="button" id="mnGo" class="ghost">Check for new readings</button>
+  </section>
+  <section>
+    <h2>Mileage and cost</h2>
+    <p class="note" id="miNote"></p>
+    <div class="tiles">
+      <div><span id="miLb">Miles</span><b id="miMi">–</b></div>
+      <div><span>kWh in, estimated</span><b id="miK">–</b></div>
+      <div><span>Pence per mile, estimated</span><b id="miP">–</b></div>
+      <div><span>Miles per kWh from the plug</span><b id="miE">–</b></div>
+    </div>
+  </section>
+  <section>
+    <details><summary>Where these figures come from</summary><ul class="chk src">
+      <li><b>Bought and exported</b>Your smart meter's half-hour readings from Octopus, up to yesterday. Yesterday can arrive late.</li>
+      <li><b>Prices</b>Your own Octopus tariff, with VAT, at the Direct Debit rate. Your bill is always the final word.</li>
+      <li><b>Van share</b>An estimate: energy that reached the battery, plus about 12% loss on a granny lead or 10% on a wallbox, at your price for that time. Solar or home battery power that went into the van is counted as if you had bought it.</li>
+      <li><b>Extra cheap slots</b>The smart charging slots Octopus reports, up to 6 hours from midday to midday.</li>
+      <li><b>Miles</b>The van's own odometer, read by the dongle since version 1.7.0. Without it, your recorded trips by GPS.</li>
+      <li><b>kWh in and pence per mile</b>Your charging log, with the same losses added (5% on rapid chargers).</li>
+    </ul></details>
+  </section>
+</div>
+
+<!-- PRIVACY -->
+<div id="t-privacy" class="hide">
+<button type="button" class="ghost" id="privBack">&larr; Back to Settings</button>
+  <section>
+    <h2>What leaves this phone</h2>
+    <p class="sub">ChargeTide has no server, no account, no adverts and no tracking. The people who made it never receive your data. It sends something only in these cases:</p>
+    <ul class="chk src" id="privList"></ul>
+  </section>
+  <section>
+    <h2>What stays on this phone</h2>
+    <ul class="chk src">
+      <li><b>Your trips, charges, records and settings</b>Kept in the app's own storage. Android's cloud backup is turned off for ChargeTide, so they are not copied to Google.</li>
+      <li><b>Your location</b>Used for speed, distance and climb. Places are kept only for charges, so a public charger's last price can be filled in next time.</li>
+      <li><b>Your full vehicle ID (VIN)</b>Used to tell which vehicle this is. Logs and shared files show only the first three and last six characters.</li>
+      <li><b>Your keys</b>The ABRP token and Octopus key are left out of logs, exports and shared files.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Deleting it</h2>
+    <p class="sub">Delete a key with the button beside it in Settings. Clear the log under Dongle log. Uninstalling ChargeTide removes everything it has kept on this phone. It does not remove files you have shared or a log file you saved elsewhere.</p>
   </section>
 </div>
 
@@ -418,6 +515,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <ul class="chk" id="testList"></ul>
     <details>
       <summary>Dongle log</summary>
+      <p class="note" style="margin:0">Your VIN is shortened in the log and in shared files. The full one stays on this phone, so ChargeTide knows which vehicle this is.</p>
       <button id="logShare" type="button" class="small ghost">Share log</button>
       <button id="logCopy" type="button" class="small ghost">Copy log</button>
       <button id="logClear" type="button" class="small ghost">Clear log</button>
@@ -440,14 +538,22 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <h2>Send live data to ABRP</h2>
     <p class="note">While the dongle is connected, ChargeTide can pass your charge, health, speed and power to A Better Route Planner, so ABRP doesn't need the dongle. In ABRP, open your vehicle's live data settings, choose the Generic option and copy the token.</p>
     <label for="abrpTok">ABRP token</label>
-    <input id="abrpTok" type="text" autocomplete="off" spellcheck="false">
+    <input id="abrpTok" class="key" type="text" autocomplete="off" spellcheck="false">
+    <p class="note" style="margin:6px 0 0">Your key is saved only on this phone. ChargeTide sends it only to A Better Route Planner (ABRP), to pass your live data to your own ABRP account, and never anywhere else. You can delete it here at any time.</p>
+    <button type="button" id="abrpDel" class="small ghost">Delete ABRP token</button>
     <label><input id="abrpOn" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Send to ABRP</label>
     <p class="sub" id="abrpSub"></p>
   </section>
 
   <section>
+    <h2>Privacy</h2>
+    <p class="note">What leaves this phone, where it goes and why.</p>
+    <button id="privBtn" type="button" class="ghost">Open the privacy page</button>
+  </section>
+
+  <section>
     <h2>Your data</h2>
-    <p class="note">Save everything (settings, learned charges, saved log) to a file, or load it on another phone or browser.</p>
+    <p class="note">Save everything (settings, learned charges, saved log) to a file, or load it on another phone or browser. The file leaves out your ABRP token and Octopus key and shortens your VIN. It does include the places you have charged.</p>
     <button id="expBtn" type="button" class="ghost">Export my data</button>
     <button id="csvBtn" type="button" class="ghost">Export trips, charges and efficiency (spreadsheet)</button>
     <label for="impFile" style="margin-top:16px">Import a ChargeTide file</label>
@@ -467,6 +573,9 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <p class="note" style="margin:4px 0 0">Filled in automatically when the dongle reads it.</p>
     <label for="avg">Your average (miles per kWh)</label>
     <input id="avg" type="number" inputmode="decimal" value="2.3">
+    <label for="pubE">Published best (miles per kWh), for the Economy tile</label>
+    <input id="pubE" type="number" inputmode="decimal" value="3.2">
+    <p class="note" style="margin:4px 0 0" id="pubSrc"></p>
     <label for="worst">Your worst trip (miles per kWh)</label>
     <input id="worst" type="number" inputmode="decimal" value="1.8">
     <label for="best">Your best trip (miles per kWh)</label>
@@ -478,7 +587,19 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
   </section>
 
   <section class="evonly">
+    <h2>Octopus Energy</h2>
+    <p class="note">For Octopus customers with a smart meter. It fills in your real tariff and the Money page. You can find the key in your Octopus account online, under API access.</p>
+    <label for="oKey">Octopus API key</label>
+    <input id="oKey" class="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="note" style="margin:6px 0 0">Your key is saved only on this phone. ChargeTide sends it only to Octopus Energy, to read your account number, tariff, prices, meter readings and smart charging slots, and never anywhere else. You can delete it here at any time.</p>
+    <button type="button" id="oSave">Save key and connect</button>
+    <button type="button" id="oDel" class="ghost">Delete Octopus key</button>
+    <p class="sub" id="oSub" role="status" style="margin-top:10px"></p>
+  </section>
+
+  <section class="evonly">
     <h2>Electricity tariff</h2>
+    <p class="note" id="tarSrc">Your own figures.</p>
     <label for="cFrom">Cheap rate starts</label>
     <input id="cFrom" type="time" value="00:30">
     <label for="cTo">Cheap rate ends</label>
@@ -517,17 +638,17 @@ const pos=(id,d)=>n(id)>0?n(id):d;
 /* ---------- vehicle profiles ---------- */
 const VEHKEY='chargetide-veh';
 const PROF={
-  vivaro:{name:'Vauxhall Vivaro-e (or another Stellantis EV)',ev:true},
-  ioniq5:{name:'Hyundai Ioniq 5',ev:true,set:{kwh:74,avg:3.2,worst:2.5,best:4,vac:11,vdc:220}},
+  vivaro:{name:'Vauxhall Vivaro-e (or another Stellantis EV)',ev:true,pub:3.2,src:'Vivaro-e Life XL 75 kWh: 3.18, Fleet News, best WLTP figure at the battery. For another vehicle, change it to match yours.'},
+  ioniq5:{name:'Hyundai Ioniq 5',ev:true,pub:4.3,src:'Hyundai Ioniq 5 Long Range rear-wheel drive (2022 to 2024): 235 Wh a mile, EV Database, best WLTP figure at the battery. Other versions differ, so change it to match yours.',set:{pubE:4.3,kwh:74,avg:3.2,worst:2.5,best:4,vac:11,vdc:220}},
   qashqai:{name:'Nissan Qashqai 1.6 petrol, 2007 to 2013',ev:false,set:{tank:65,mpg:38}},
   other:{name:'Other petrol car (standard OBD only)',ev:false,set:{tank:50,mpg:40}}};
 let VEH='vivaro';try{const v=localStorage.getItem(VEHKEY);if(PROF[v])VEH=v}catch(e){}
-const VP=PROF[VEH],EV=!!VP.ev;
+const VP=PROF[VEH],EV=!!VP.ev;$('pubSrc').textContent=VP.src||'';
 const VK=k=>VEH==='vivaro'?k:k+'@'+VEH; // each vehicle keeps its own data
 {const hideIce=()=>{if(!EV)['tlKwh','tlEco'].forEach(i=>{const e=document.getElementById(i);if(e)e.classList.add('hide')})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hideIce);else hideIce()}
 document.body.classList.toggle('ice',!EV);document.body.classList.toggle('notviv',VEH!=='vivaro');
 const KEY=VK('granny-two-v2');
-const keep=['have','need','ready','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cFrom','cTo','cP','fP','tank','mpg','fuelP','spdRed'];
+const keep=['have','need','ready','kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','abrpTok','cFrom','cTo','cP','fP','tank','mpg','fuelP','spdRed','pubE'];
 try{if(!localStorage.getItem(KEY)&&VP.set)for(const [k,v] of Object.entries(VP.set))$(k).value=v}catch(e){}
 const CH=['granny','home','ac','dc'],CHN={granny:'Granny',home:'Home wallbox',ac:'Public AC',dc:'Rapid'};
 let S={chg:'granny',tab:'charge',sessions:{granny:[],home:[],ac:[],dc:[]},pending:null,lt:{mi:0,kwh:0}};
@@ -536,6 +657,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
   if(s.have==null&&s.haveA!=null)s.have=s.haveA;if(s.ready==null&&(s.dep||s.cLeave))s.ready=s.dep||s.cLeave;
   if(s.plug&&s.plugAt&&Date.now()-s.plugAt<864e5){$('plug').value=s.plug;S.plugAt=s.plugAt}keep.forEach(k=>{if(s[k]!=null&&s[k]!=='')$(k).value=s[k]});
   if(s.chg)S.chg=s.chg;if(s.tab)S.tab=s.tab;if(s.sessions)S.sessions={...S.sessions,...s.sessions};if(s.pending)S.pending=s.pending;if(s.lt)S.lt=s.lt;if(s.ltFix)S.ltFix=s.ltFix;if(Array.isArray(s.parkNote))S.parkNote=s.parkNote;S.abrpOn=!!s.abrpOn}catch(e){}
+if(S.pending&&Date.now()-S.pending.t<864e5)setTimeout(()=>$('pnChg').classList.remove('hide'),0);
 if(!$('plug').value&&S.pending&&Date.now()-S.pending.t<864e5){const d=new Date(S.pending.t);$('plug').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');S.plugAt=S.pending.t}
 const save=()=>{try{const o={chg:S.chg,tab:S.tab,sessions:S.sessions,pending:S.pending,lt:S.lt,ltFix:S.ltFix||0,abrpOn:!!S.abrpOn,parkNote:S.parkNote||null,plug:$('plug').value,plugAt:$('plug').value?S.plugAt||Date.now():null};keep.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -554,7 +676,6 @@ if(S.ltFix!==2){S.lt={mi:0,kwh:0};S.ltFix=2;setTimeout(()=>{save();log('Learned 
 const ECOSTART=1.5;
 const overall=()=>S.lt.mi>=10&&S.lt.kwh>0.2?S.lt.mi/S.lt.kwh:null;
 const ecoMain=()=>rollNow()??overall()??ECOSTART;
-const ecoFrom=()=>rollNow()!=null?'from your last 30 miles.':overall()!=null?'your overall average (until 10 miles have been read).':'a starting figure (until 10 miles have been read).';
 const useMpk=()=>EV?ecoMain():live.roll??ltMpk();
 const ltMpk=()=>{const seed=50;return (S.lt.mi+seed)/(S.lt.kwh+seed/avgMpk())}; // learned long-term average
 function rangeAt(p,mpk){return p/100*kwh()*mpk}
@@ -583,7 +704,7 @@ function plugM(){ // plug-in time in minutes from midnight today; blank means no
 function readyM(P){let R=mins($('ready').value);while(R<=P)R+=1440;return R}
 function calc(){
   const s=pc('have'),need=pc('need'),Pv=plugM(),P=Pv??nowM(),R=readyM(P);
-  $('aNote').textContent=Pv==null?'No plug-in time yet, so these assume you plug in now.':'From '+s+'%, plugged in at '+clock(P)+'.';
+  $('aNote').textContent='Estimates. '+(Pv==null?'No plug-in time yet, so these assume you plug in now.':'From '+s+'%, plugged in at '+clock(P)+'.');
   $('aFull').textContent=s>=100?'Already full':'Full at '+clock(P+hoursTo(s,100)*60);
   if(need<=s){$('aNeed').textContent='You already have '+need+'%';$('aNeedSub').textContent=''}
   else{const h=hoursTo(s,need);$('aNeed').textContent='Reaches '+need+'% at '+clock(P+h*60);$('aNeedSub').textContent='Takes '+hm(h)+'. That is about '+Math.round(rangeAt(need,ltMpk()))+' real miles.'}
@@ -597,6 +718,7 @@ function showPend(){
   if(p){const d=new Date(p.t);$('pendTxt').textContent='Charging on '+CHN[p.chg]+' since '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' from '+p.soc+'%. Tell me when you unplug so I can learn your real rate.'}
 }
 function learnFrom(end,endT){
+  $('pnMsg').classList.add('hide');$('pnChg').classList.add('hide');
   const p=S.pending;S.pending=null;$('unpBox').classList.add('hide');
   const h=((endT||Date.now())-p.t)/3.6e6,g=end-p.soc;let why='';
   if(!(end>p.soc))why='the charge did not go up';
@@ -647,15 +769,15 @@ function calcC(){
 function all(){showChg();calc();showPend();showLearned();showRange()}
 
 /* ---------- screens ---------- */
-function showTab(t){if(t!=='setup')S.lastPage=t;S.tab=t;try{$('pgName').textContent=PGN[t]||''}catch(e){}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','setup'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log();showRecs()}catch(e){}if(t==='setup')showLog();if(t==='drive')setTimeout(()=>{try{fitTiles()}catch(e){}},0);setTimeout(()=>{try{dimPlace()}catch(e){}},60);window.scrollTo(0,0)}
+function showTab(t){if(t!=='setup'&&t!=='privacy')S.lastPage=t;S.tab=t;try{$('pgName').textContent=PGN[t]||''}catch(e){}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));['drive','battery','trip','charge','money','setup','privacy'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));save();if(t==='trip')try{showEff()}catch(e){}if(t==='charge')try{fillHave();showCharges()}catch(e){}if(t==='battery')try{show12Log();showRecs()}catch(e){}if(t==='setup')showLog();if(t==='money')try{showMoney();octoDue(true)}catch(e){}if(t==='drive')setTimeout(()=>{try{fitTiles()}catch(e){}},0);setTimeout(()=>{try{dimPlace()}catch(e){}},60);window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t)));
 // pages: swipe left and right; Settings lives in the three-dot menu
-const PGN={drive:'Drive',battery:'Battery',trip:'Trip',charge:'Charge',setup:'Settings'};
-const pages=()=>['drive','battery','trip','charge'].filter(p=>p!=='charge'||EV);
+const PGN={drive:'Drive',battery:'Battery',trip:'Trip',charge:'Charge',money:'Money',setup:'Settings',privacy:'Privacy'};
+const pages=()=>['drive','battery','trip','charge','money'].filter(p=>(p!=='charge'&&p!=='money')||EV);
 function pageStep(d){const P=pages(),i=P.indexOf(S.tab);if(i<0){showTab(P[0]);return}const j=i+d;if(j>=0&&j<P.length)showTab(P[j])}
 {let sx=0,sy=0,st=0,ok=false;
  document.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest('input,select,textarea,#menu,#dimBtn,#dimBox');sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
- document.addEventListener('touchend',e=>{if(!ok||S.tab==='setup')return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-st<800)pageStep(dx<0?1:-1)},{passive:true})}
+ document.addEventListener('touchend',e=>{if(!ok||S.tab==='setup'||S.tab==='privacy')return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-st<800)pageStep(dx<0?1:-1)},{passive:true})}
 const closeMenu=()=>{$('menu').classList.add('hide');$('menuBtn').setAttribute('aria-expanded','false')};
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();const open=$('menu').classList.toggle('hide')===false;$('menuBtn').setAttribute('aria-expanded',String(open));if(open)$('mSet').focus()});
 $('mSet').addEventListener('click',()=>{closeMenu();showTab('setup')});
@@ -665,15 +787,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 
 /* ---------- charge screen events ---------- */
 document.querySelectorAll('.chg button').forEach(b=>b.addEventListener('click',()=>{S.chg=b.dataset.c;save();all()}));
-$('now').addEventListener('click',()=>{$('plug').value=tnow();S.plugAt=Date.now();$('soc').classList.remove('hide');$('socIn').value=live.soc!=null?Math.round(live.soc):'';$('socIn').focus();calc()});
-$('socOk').addEventListener('click',()=>{const v=$('socIn').value;if(v!==''){$('have').value=v;S.pending={t:Date.now(),soc:parseFloat(v),chg:S.chg};$('learnMsg').textContent=''}$('soc').classList.add('hide');save();all()});
+// one tap: the last reading and the time are filled in and saved at once. The time is now if the van went quiet within 5 minutes, otherwise 5 minutes after it went quiet
+const clk=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function lastRead(){if(live.soc!=null&&T.readAt)return{v:live.soc,t:T.readAt};let l=null,at=0;try{l=JSON.parse(localStorage.getItem(VK('chargetide-lastsoc'))||'null');at=+localStorage.getItem(VK('chargetide-haveat'))||0}catch(e){}
+  if(at&&(!l||at>l.t))return{v:pc('have'),t:l?l.t:0,own:true};return l&&l.v!=null&&l.t?l:null}
+function plugSave(t,soc,why){$('plug').value=clk(t);S.plugAt=t;$('have').value=String(Math.round(soc));S.pending={t,soc,chg:S.chg};$('learnMsg').textContent='';
+  $('soc').classList.add('hide');$('pnMsg').textContent='Saved: '+CHN[S.chg]+', plugged in at '+clk(t)+' from '+Math.round(soc)+'%.'+(why?' '+why:'');$('pnMsg').classList.remove('hide');$('pnChg').classList.remove('hide');log('Plugged in saved: '+clk(t)+' from '+Math.round(soc)+'%');save();all()}
+$('now').addEventListener('click',()=>{const n=Date.now(),L=lastRead();
+  if(!L){$('soc').classList.remove('hide');$('socT').value=tnow();$('socIn').value='';$('socIn').focus();return}
+  const q=L.t?n-L.t:0;let t=n,why='';
+  if(q>300000&&q<43200000){t=L.t+300000;why='The time is 5 minutes after the last reading at '+clk(L.t)+'.'}else if(q>=43200000)why='The last reading was over 12 hours ago, so the time is now.';
+  plugSave(t,L.v,why)});
+$('pnChg').addEventListener('click',()=>{const p=S.pending;$('soc').classList.remove('hide');$('socT').value=p?clk(p.t):tnow();$('socIn').value=p?Math.round(p.soc):'';$('socT').focus()});
+$('socOk').addEventListener('click',()=>{const v=parseFloat($('socIn').value);if(!(v>=0&&v<=100)||!$('socT').value){$('pnMsg').textContent='Fill in both boxes first.';$('pnMsg').classList.remove('hide');return}
+  const d=new Date(),h=$('socT').value.split(':');d.setHours(+h[0],+h[1],0,0);let t=+d;if(t>Date.now()+60000)t-=864e5;plugSave(Math.min(t,Date.now()),v,'')});
 $('unplug').addEventListener('click',()=>{$('unpBox').classList.remove('hide');$('unpIn').value=live.soc!=null?Math.round(live.soc):'';$('unpIn').focus()});
 $('unpOk').addEventListener('click',()=>{const v=parseFloat($('unpIn').value);if(v>=0&&v<=100&&S.pending)learnFrom(v)});
-$('unpCancel').addEventListener('click',()=>{S.pending=null;$('unpBox').classList.add('hide');save();all()});
+$('unpCancel').addEventListener('click',()=>{S.pending=null;$('pnMsg').classList.add('hide');$('pnChg').classList.add('hide');$('unpBox').classList.add('hide');save();all()});
 $('plug').addEventListener('input',()=>{S.plugAt=Date.now();calc()});
 ['have','need','ready','cFrom','cTo','cP','fP'].forEach(k=>$(k).addEventListener('input',()=>{calc();showRange()}));
 $('have').addEventListener('input',()=>{try{localStorage.setItem(VK('chargetide-haveat'),String(Date.now()))}catch(e){}$('haveSub').textContent='Your own figure.'});
-['kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc'].forEach(k=>$(k).addEventListener('input',()=>{save();all()}));
+['kwh','amps','rkw','vac','vdc','hkw','akw','soh','avg','worst','best','dSoc','pubE'].forEach(k=>$(k).addEventListener('input',()=>{save();all();if(EV)ecoTile()}));
 
 /* ---------- OBD2 over Bluetooth LE ---------- */
 const live={soc:null,kwhLeft:null,roll:null,soh:null,volt:null,amp:null,spd:null,rpm:null,cool:null,lph:null,fuelPct:null};
@@ -681,15 +815,32 @@ const LOGKEY='chargetide-log',TESTKEY=VK('chargetide-test');
 let logLines=[];try{logLines=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
 let logT=null,logShowT=null;function showLog(){if(logShowT)return;logShowT=setTimeout(()=>{logShowT=null;if(S.tab==='setup')$('log').textContent=logLines.slice(-3000).join('\n')},1000)}
 const EVKEY='chargetide-events';let evLines=[];try{evLines=JSON.parse(localStorage.getItem(EVKEY)||'[]')}catch(e){}
-// a full day: up to 60,000 dongle lines in memory (about 8 hours of driving) and 2,000 events; the phone keeps the last 20,000 lines if the app restarts
-const LOGMAX=60000,LOGKEEP=20000,EVMAX=2000;let logSaveFail=false;
-function logSave(){try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}
+// a full day: up to 120,000 dongle lines in memory (about 22 hours at the van's usual rate) and 2,000 events; the phone keeps the last 40,000 lines if the app restarts
+const LOGMAX=120000,LOGKEEP=40000,EVMAX=2000;let logSaveFail=false;
+let logSavedAt=0;function logSave(quick){try{localStorage.setItem(EVKEY,JSON.stringify(evLines))}catch(e){}
+  if(quick&&Date.now()-logSavedAt<60000)return;logSavedAt=Date.now();pollFlush();
   try{localStorage.setItem(LOGKEY,JSON.stringify(logLines.slice(-LOGKEEP)));logSaveFail=false}catch(e){try{localStorage.setItem(LOGKEY,JSON.stringify(logLines.slice(-8000)))}catch(e2){}if(!logSaveFail){logSaveFail=true;evLines.push('Log: the phone could only keep the last 8,000 dongle lines; the log file still gets everything')}}}
-function log(s){const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}logLines.push(new Date().toTimeString().slice(0,8)+' '+s);if(logLines.length>LOGMAX)logLines.splice(0,logLines.length-LOGMAX);showLog();if(logT)return;logT=setTimeout(()=>{logSave();logT=null},15000)}
+// the VIN is shortened everywhere outside the app's own memory: first three and last six characters
+const vinShort=v=>v.slice(0,3)+'…'+v.slice(-6);
+const priv=t=>String(t).replace(/\b(?=[A-Z0-9]*[G-Z])(?=(?:[A-Z]*\d){4})[A-HJ-NPR-Z0-9]{17}\b/g,vinShort);
+const VINRAW=/^(.*> 0902  < ).*$/;
+logLines=logLines.map(l=>VINRAW.test(l)?l.replace(VINRAW,'$1(VIN reply, not logged)'):priv(l));evLines=evLines.map(priv);
+// the routine four-reading poll goes on one line; anything unusual flushes it back to raw lines
+const POLL=['22D410','22D865','22D815','22D816'];let pq=[];
+const pushLine=(t,s)=>{logLines.push(new Date(t).toTimeString().slice(0,8)+' '+s);if(logLines.length>LOGMAX+2000)logLines.splice(0,logLines.length-LOGMAX)};
+function pollFlush(){const q=pq;pq=[];for(const x of q)pushLine(x.t,x.raw)}
+function logReply(cmd,r){const raw='> '+cmd+'  < '+(r==null?'(no reply)':r.replace(/[\r\n]+/g,' | ').replace(/>/g,'').trim());
+  if(cmd==='0902'){log('> 0902  < '+(r==null?'(no reply)':/NO DATA/i.test(r)?'NO DATA':'(VIN reply, not logged)'));return}
+  const m=r==null?'':r.replace(/[\s>]+/g,''),ok=POLL.includes(cmd)&&m.startsWith('62'+cmd.slice(2))&&/^[0-9A-F]+$/.test(m);
+  if(ok&&cmd!==POLL[pq.length])pollFlush();
+  if(!ok||cmd!==POLL[pq.length]){log(raw);return}
+  pq.push({t:Date.now(),raw,v:m.slice(6)});if(pq.length<4)return;
+  const q=pq;pq=[];pushLine(q[0].t,'> poll '+q.map(x=>x.v).join(' '));showLog();if(!logT)logT=setTimeout(()=>{logSave(true);logT=null},15000)}
+function log(s){s=priv(s);pollFlush();const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}pushLine(Date.now(),s);showLog();if(logT)return;logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 showLog();
-const VER='1.6.1';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.7.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
-const logText=max=>{const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\n'+L.join('\n')+'\n\n=== End of log ===\n'};
+const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText(8000));$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
 $('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText(8000));$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
@@ -720,7 +871,7 @@ async function syncLink(){await new Promise(r=>setTimeout(r,300));waiter=null;bu
   const p=new Promise(res=>{waiter=res;waitUntil=Date.now()+1500;setTimeout(()=>{if(waiter===res){waiter=null;res(null)}},1500)});
   try{await write('\r')}catch(e){waiter=null;return}await p;await new Promise(r=>setTimeout(r,150));buf='';syncN++;
   const n=Date.now();if(n-syncLogAt>60000){syncLogAt=n;log('Dongle line cleared after a missed or cut-off reply ('+syncN+' so far)')}}
-function send(cmd,ms=2500){const run=async()=>{if(!connected)return null;if(needSync){needSync=false;await syncLink()}buf='';const p=new Promise(res=>{waiter=res;waitUntil=Date.now()+ms;setTimeout(()=>{if(waiter===res){waiter=null;res(buf?buf:null)}},ms)});try{await write(cmd+'\r')}catch(e){log('Write failed: '+(e&&e.message||e));waiter=null;return null}const r=await p;if(r==null||/STOPPED/i.test(r))needSync=true;log('> '+cmd+'  < '+(r==null?'(no reply)':r.replace(/[\r\n]+/g,' | ').replace(/>/g,'').trim()));return r};busy=busy.then(run,run);return busy}
+function send(cmd,ms=2500){const run=async()=>{if(!connected)return null;if(needSync){needSync=false;await syncLink()}buf='';const p=new Promise(res=>{waiter=res;waitUntil=Date.now()+ms;setTimeout(()=>{if(waiter===res){waiter=null;res(buf?buf:null)}},ms)});try{await write(cmd+'\r')}catch(e){log('Write failed: '+(e&&e.message||e));waiter=null;return null}const r=await p;if(r==null||/STOPPED/i.test(r))needSync=true;logReply(cmd,r);return r};busy=busy.then(run,run);return busy}
 // set up the dongle: reset, wait out the second banner some dongles send, then check each setting took
 async function initElm(){cur={};const z=await send('ATZ',4000);await new Promise(r=>setTimeout(r,1000));needSync=true;
   for(const c of ['ATE0','ATL0','ATS0','ATH0','ATAT1','ATST96','ATSP6']){const r=await send(c);if(!r||!/OK/i.test(r)||/ELM|AT/i.test(r.replace(/OK/ig,''))){needSync=true;await send(c)}}
@@ -768,12 +919,12 @@ async function connect(auto){
     const srv=await dev.gatt.connect();
     if(myTry!==connTry){try{dev.gatt.disconnect()}catch(e){}return} // this attempt was given up on
     [rx,tx]=await pickChars(srv);
-    if(!rx){$('btStatus').textContent='Connected, but this dongle has no serial link I recognise. Share the dongle log with me.';log('No serial link found');return}
+    if(!rx){$('btStatus').textContent='Connected, but this dongle has no serial link I recognise. Unplug it for 10 seconds, plug it back in and try again.';log('No serial link found');return}
     rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
     connected=true;autoFails=0;cur={};if(lastBt&&Date.now()-lastBt.t<180000&&lastBt.name)learnVanBt(lastBt.name);setTimeout(sendVanBt,2000);
     $('btStatus').textContent='Setting up the dongle...';
     const z=await initElm();
-    if(!z){log('No answer to ATZ: link may be wrong');$('btStatus').textContent='The dongle is not answering. Share the dongle log with me.'}
+    if(!z){log('No answer to ATZ: link may be wrong');$('btStatus').textContent='The dongle is not answering. Unplug it for 10 seconds, plug it back in and try again.'}
     if(parked){const v=await read12();connecting=false;
       if(v!=null&&v>=13.2){parked=true;await wakeUp('dongle found, 12 V at '+v.toFixed(1)+' V');}
       else{log('Dongle found, 12 V at '+(v!=null?v.toFixed(1)+' V':'?')+': vehicle still off');setStat();return}}
@@ -791,7 +942,7 @@ async function connect(auto){
     connecting=false;setStat();exclusive(startCheck12);exclusive(checkFaults);if(window.CT_car&&CT_car.tick)CT_car.tick(true);loop();
   }catch(e){connecting=false;if(!auto)connFail=e&&e.name==='NotFoundError'?'':'Could not connect';setStat();
     if(auto){autoFails++;log('Could not reconnect: '+(e&&e.message||e));if(window.CT_NATIVE)$('btStatus').textContent='Dongle not found yet. Trying again in 10 seconds.';retryLater();return}
-    $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect: '+(e&&e.message||e);log('Error: '+(e&&e.message||e))}
+    $('btStatus').textContent=e&&e.name==='NotFoundError'?'No dongle chosen.':'Could not connect. Check the dongle is plugged in and the vehicle is on, then tap Connect dongle again.';log('Error: '+(e&&e.message||e))}
 }
 function onGone(){if(!connected)return;const upMin=T.connAt?Math.round((Date.now()-T.connAt)/60000):null;recOn(false);connected=false;T.socChecked=false;Object.keys(live).forEach(k=>live[k]=null);try{fillHave()}catch(e){}setTimeout(setStat,50);$('btConnect').textContent='Connect dongle';$('btTest').classList.add('hide');$('btStatus').textContent=userStop?'Dongle disconnected.':'Dongle connection lost. Trying to reconnect...';liveUI();log('Disconnected'+(userStop?'':' after '+(upMin!=null?upMin+' min':'?')+' connected (screen '+(T.screen||'?')+', app '+(document.visibilityState==='visible'?'on screen':'in the background')+')'));if(userStop&&window.CT_bg)CT_bg.stop();retryLater()}
 function stopDongle(){recOn(false);setStop(true);log('Stopped: no reconnecting, no 12 V checks and no waking on car Bluetooth until you tap Connect dongle');userStopAt=Date.now();parked=false;clearTimeout(retryT);retryAt=0;goneAt=0;if(window.CT_car&&CT_car.tick)CT_car.tick(false);if(window.CT_bg)CT_bg.stop();if(connected&&dev){dev.gatt.disconnect();setTimeout(()=>{if(connected)onGone()},1500)}}
@@ -901,7 +1052,7 @@ let tyresOk=true;try{tyresOk=localStorage.getItem(VK('chargetide-notyres'))!=='1
 /* ---------- which vehicle is this? VIN first, then the dongle, then your own choice ---------- */
 let VINMAP={},DEVMAP={};try{VINMAP=JSON.parse(localStorage.getItem('chargetide-vinmap')||'{}');DEVMAP=JSON.parse(localStorage.getItem('chargetide-devmap')||'{}')}catch(e){}
 const saveMaps=()=>{try{localStorage.setItem('chargetide-vinmap',JSON.stringify(VINMAP));localStorage.setItem('chargetide-devmap',JSON.stringify(DEVMAP))}catch(e){}};
-let VIN=null;
+let VIN=null;const vinKnown=v=>VINMAP[v]||VINMAP[vinShort(v)]; // an imported file only has the short form
 async function readVin(){try{await route(ROUTES.obd);const b=parse(await send('0902',4000),'4902');if(!b)return null;const t=String.fromCharCode(...b.filter(x=>x>=48&&x<=90));const m=t.match(/[A-HJ-NPR-Z0-9]{17}$/);return m?m[0]:null}catch(e){return null}}
 function guessVin(v){
   const w=v.slice(0,3);
@@ -915,7 +1066,7 @@ function guessVin(v){
 async function detectVehicle(){
   VIN=await readVin();log('VIN: '+(VIN||'no answer'));
   let want=null,why='';
-  if(VIN){want=VINMAP[VIN]||guessVin(VIN);why=VINMAP[VIN]?'known VIN':'VIN '+VIN.slice(0,3)}
+  if(VIN){want=vinKnown(VIN)||guessVin(VIN);why=vinKnown(VIN)?'known VIN':'VIN '+VIN.slice(0,3)}
   else if(dev&&DEVMAP[dev.id]){want=DEVMAP[dev.id];why='this dongle'}
   if(want&&want!==VEH&&PROF[want]){
     let last=0;try{last=+localStorage.getItem('chargetide-vehswitch')||0}catch(e){}
@@ -925,7 +1076,7 @@ async function detectVehicle(){
       log('Switching to '+PROF[want].name+' ('+why+')');$('btStatus').textContent='This is your '+PROF[want].name+'. Switching...';
       connecting=false;setTimeout(()=>location.reload(),400);return true}
     log('Not switching vehicle again so soon')}
-  if(VIN&&!VINMAP[VIN])VINMAP[VIN]=VEH;if(dev)DEVMAP[dev.id]=VEH;saveMaps();
+  if(VIN&&!vinKnown(VIN))VINMAP[VIN]=VEH;if(dev)DEVMAP[dev.id]=VEH;saveMaps();
   return false;
 }
 // your own choice in Settings (the three dots, top right)
@@ -945,7 +1096,7 @@ async function runTest(){
   const z=await send('ATI');row('Dongle answers',z&&!/\?/.test(z)?'Yes':'No reply');
   const v12=await read12();row('12 V battery',v12!=null?v12.toFixed(1)+' V':'No reply');
   await route(ROUTES.obd);const o=await send('0100',5000);row('Vehicle answers basic OBD',parse(o,'4100')?'Yes':'No reply');
-  {const v=await readVin();row('Vehicle ID (VIN)',v?v+' ('+(PROF[VINMAP[v]||guessVin(v)]||{name:'not recognised'}).name+')':'No reply');if(v){VIN=v;if(!VINMAP[v]){VINMAP[v]=VEH;saveMaps()}}}
+  {const v=await readVin();row('Vehicle ID (VIN)',v?v+' ('+(PROF[vinKnown(v)||guessVin(v)]||{name:'not recognised'}).name+')':'No reply');if(v){VIN=v;if(!vinKnown(v)){VINMAP[v]=VEH;saveMaps()}}}
   row('Profile in use',VP.name);
   if(!EV){
     const g=async pid=>{await route(ROUTES.obd);return parse(await send('01'+pid),'41'+pid)};
@@ -965,7 +1116,7 @@ async function runTest(){
   const ty=VEH==='vivaro'?await tyres():null;tyresOk=!!ty;try{localStorage.setItem(VK('chargetide-notyres'),ty?'0':'1')}catch(e){}row('Tyre pressures',ty?'Found':'Not found');if(ty)showTyres(ty);
   const when=new Date().toLocaleString('en-GB');$('testWhen').textContent='Last test: '+when;
   try{localStorage.setItem(TESTKEY,JSON.stringify({when,html:L.innerHTML}));localStorage.setItem(VK('chargetide-testat'),String(Date.now()))}catch(e){}
-  $('btStatus').textContent=(found||!EV)?'Test finished. Anything marked No reply could not be read on your vehicle yet.':'Test finished. The battery module did not answer. Please share the dongle log with me.';
+  $('btStatus').textContent=(found||!EV)?'Test finished. Anything marked No reply could not be read on your vehicle yet.':'Test finished. The battery module did not answer. Start the vehicle, wait 30 seconds and test again.';
   log('--- Test finished ---');testing=false;
 }
 
@@ -1000,10 +1151,10 @@ async function psaProbe(row){
   row('Extra codes','Trying '+(PSA_PROBES.length+CHG_PROBES.length)+' more, one at a time. Outside temperature and odometer are confirmed on your van; the rest are not.');
   const gap=()=>new Promise(r=>setTimeout(r,150));
   for(const [name,rk,did,fmt] of PSA_PROBES){let b=null;try{b=rk==='bms'?await bms(did):await req(ROUTES[rk],did)}catch(e){}await gap();
-    let v='No reply';if(b&&b.length){let d=null;try{d=fmt&&fmt(b)}catch(e){}v=(d&&!/NaN|undefined|null/.test(d)?d+' · ':'')+'raw '+hex(b)}
+    let v='No reply';if(b&&b.length){let d=null;try{d=fmt&&fmt(b)}catch(e){}v=d&&!/NaN|undefined|null/.test(d)?d:'Replied (kept in the log)'}
     psaRes[rk+' '+did]=b?hex(b):null;row(name+(did==='D49C'||did==='D414'?'':' (not confirmed)'),v);log('Probe '+rk+' 22'+did+': '+(b?hex(b):'no reply'))}
   // the charger answers on 58F (found on your van 24 Dec); no guessing, no listening to everything
-  for(const [name,did] of CHG_PROBES){let b=null;try{b=await req(ROUTES.c58f,did)}catch(e){}await gap();psaRes['c58f '+did]=b?hex(b):null;row(name+' (not confirmed)',b&&b.length?(did==='D854'||did==='D855'?(b[0]?'In? (value '+b[0]+') · ':'Out? · '):'')+'raw '+hex(b):'No reply');log('Probe c58f 22'+did+': '+(b?hex(b):'no reply'))}
+  for(const [name,did] of CHG_PROBES){let b=null;try{b=await req(ROUTES.c58f,did)}catch(e){}await gap();psaRes['c58f '+did]=b?hex(b):null;row(name+' (not confirmed)',b&&b.length?'Replied (kept in the log)':'No reply');log('Probe c58f 22'+did+': '+(b?hex(b):'no reply'))}
   try{const h=JSON.parse(localStorage.getItem('chargetide-probes')||'[]');h.push({when:new Date().toISOString(),res:psaRes});localStorage.setItem('chargetide-probes',JSON.stringify(h.slice(-10)))}catch(e){}
   row('Tip','To check the charge cable code: run the test once while charging, then once unplugged with the vehicle started.');
 }
@@ -1038,7 +1189,7 @@ function abrpSend(){
   if(live.volt!=null&&live.amp!=null){t.power=+(live.volt*live.amp/1000).toFixed(2);t.is_charging=(live.spd||0)<2&&t.power<-0.5?1:0}
   const url='https://api.iternio.com/1/tlm/send?api_key=32b2162f-9599-4647-8139-66e9f9528370&token='+encodeURIComponent(tok)+'&tlm='+encodeURIComponent(JSON.stringify(t));
   const n=++abrpN,show=n<=3||n%4===0;
-  const done=(ok,msg)=>{if(abrpFail!==!ok){abrpFail=!ok;setStat()}if(!ok&&driving())T.abrpBad=(T.abrpBad||0)+1;$('abrpSub').textContent=ok?'Last sent to ABRP at '+tnow()+'. '+msg:'ABRP send failed at '+tnow()+'. '+msg;if(show||!ok)log('ABRP '+(ok?'sent':'failed')+' ('+t.soc+'%): '+msg)};
+  const done=(ok,msg)=>{if(abrpFail!==!ok){abrpFail=!ok;setStat()}if(!ok&&driving())T.abrpBad=(T.abrpBad||0)+1;$('abrpSub').textContent=ok?'Last sent to ABRP at '+tnow()+'.':'ABRP did not get the update at '+tnow()+'. It tries again every 15 seconds. If it keeps failing, check your signal, then your token.';if(show||!ok)log('ABRP '+(ok?'sent':'failed')+' ('+t.soc+'%): '+msg)};
   const H=window.capacitorExports&&window.capacitorExports.CapacitorHttp;
   if(window.CT_NATIVE&&H){H.get({url}).then(r=>{const body=typeof r.data==='string'?r.data:JSON.stringify(r.data);done(r.status===200&&/ok/i.test(body),'ABRP replied '+r.status+' '+String(body).slice(0,80))}).catch(e=>{log('ABRP direct send unavailable ('+(e&&e.message||e)+'), using the web method');fetch(url,{mode:'no-cors'}).then(()=>done(true,'sent the web way, ABRP does not confirm receipt.')).catch(e2=>done(false,'Check your signal. '+(e2&&e2.message||'')))})}
   else fetch(url,{mode:'no-cors'}).then(()=>done(true,'ABRP does not confirm receipt, so check the ABRP app shows your live charge.')).catch(e=>done(false,'Check your signal. '+(e&&e.message||'')));
@@ -1057,7 +1208,7 @@ function setStat(){
   if(userStop&&!connected&&!connecting){cls='st-off';txt='Stopped: tap Connect dongle to start'}else if(parked){cls='st-off';txt='Vehicle off: waiting for it to wake'}else if(connected&&staleNow()){cls='st-wait';txt='Connected, '+(testing?'reading paused for the test':'readings lost at '+hhmm(T.readAt))}else if(connected){cls='st-ok';txt='Connected'}else if(connecting||(retryT&&savedDev()&&!userStop)){cls='st-wait';txt='Connecting'}
   if(connFail&&!connected){cls='st-bad';txt='Failed: '+connFail}
   else if(abrpFail&&connected&&!driving()&&!staleNow()){cls='st-bad';txt='Connected, ABRP sends failing'}
-  if(act.length){cls='st-bad';txt=(fresh?'New fault: ':'Fault: ')+act.map(([c])=>c).join(', ')+' · '+(parked?'Vehicle off':connected&&!staleNow()?'Connected':txt)}
+  if(act.length){cls='st-bad';txt=(fresh?'New fault found, tap to see it':'Fault reported, tap to see it')+' · '+(parked?'Vehicle off':connected&&!staleNow()?'Connected':txt)}
   if(SAFE.length){cls='st-bad';txt='Warning: '+SAFE[SAFE.length-1].t}
   el.className='stat '+cls+(fresh?' st-new':'');$('statTxt').textContent=txt;
   if(window.CT_car)CT_car.status(cls,txt);
@@ -1065,8 +1216,8 @@ function setStat(){
 $('stat').addEventListener('click',()=>{const act=activeFaults();if(act.length){act.forEach(([c,f])=>f.ack=true);saveFaults();setStat();showTab('battery');$('faultBox').scrollIntoView()}else showTab('setup')});
 function showFaults(){
   const list=Object.entries(faults).sort((a,b)=>b[1].last-a[1].last);const d=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  $('faultList').innerHTML=list.map(([c,f])=>'<li><span>'+esc(c)+' <small>('+esc(f.where)+')</small><br><small>First seen '+d(f.first)+', last seen '+d(f.last)+'</small><br><button type="button" class="small ghost" data-fc="'+esc(c)+'">'+(f.hidden?'Show in the bar':'Hide from the bar')+'</button></span><b>'+esc(f.now?f.state:'not reported now')+(f.hidden?'<br><small>hidden</small>':'')+'</b></li>').join('');
-  $('faultSub').textContent=list.length?'Codes stay in this list after you tap the banner, so you can read them later. Hide from the bar turns the bar green again for that code only: a new code still turns it red. Vauxhall-only codes may have no public meaning; ask a garage.':'No fault codes seen yet.';
+  $('faultList').innerHTML=list.map(([c,f])=>'<li><span>'+(f.where==='Battery module'?'Battery system fault':'Vehicle fault')+'<br><small>Code for the garage: '+esc(c)+'</small><br><small>First seen '+d(f.first)+', last seen '+d(f.last)+'</small><br><button type="button" class="small ghost" data-fc="'+esc(c)+'">'+(f.hidden?'Show in the bar':'Hide from the bar')+'</button></span><b>'+esc(f.now?f.state:'not reported now')+(f.hidden?'<br><small>hidden</small>':'')+'</b></li>').join('');
+  $('faultSub').textContent=list.length?'If the dashboard shows a warning, follow that now. If it does not, mention the code at the next service. Hide from the bar turns the bar green again for that fault only: a new one still shows.':'No fault codes seen yet.';
 }
 $('faultList').addEventListener('click',e=>{const b=e.target.closest('button[data-fc]');if(!b)return;const f=faults[b.dataset.fc];if(!f)return;f.hidden=!f.hidden;f.ack=true;saveFaults();showFaults();setStat();log((f.hidden?'Hidden from the bar: ':'Shown in the bar again: ')+b.dataset.fc)});
 async function getFaults(){
@@ -1088,8 +1239,8 @@ async function checkFaults(){
   saveFaults();showFaults();setStat();
   log('Fault check: '+(r.out.length?r.out.map(f=>f.code+' '+f.state).join(', '):'none')+(fresh.length?' (new: '+fresh.join(', ')+')':''));
   if(urgent)safeOn('fault','New battery system fault','Check the dashboard. If it shows a warning, follow that and stop when it is safe.');
-  if(fresh.length&&driving())addNote('New fault code found on this drive: '+fresh.join(', ')+'. It is on the Battery page. Ask a garage what it means.');
-  else if(fresh.length){newFaultMsg='New fault: '+fresh.join(', ');if(window.CT_bg)CT_bg.update(newFaultMsg)}
+  if(fresh.length&&driving())addNote('A new fault was found on this drive. If the dashboard shows no warning, it can wait for the next service. The Battery page has the code to give the garage.');
+  else if(fresh.length){newFaultMsg='New fault found';if(window.CT_bg)CT_bg.update(newFaultMsg)}
 }
 
 /* ---------- trip ---------- */
@@ -1151,6 +1302,7 @@ function staleUI(){const st=staleNow(),L=$('lostLine'),B=$('batLost');document.b
   if(st!==staleWas){staleWas=st;if(!testing)log(st?'Readings lost: last one at '+new Date(T.readAt).toTimeString().slice(0,8)+'. Shown as lost on screen':connected?'Readings back':'Readings lost: the dongle link has gone');setStat();showRange();if(EV)ecoTile()}}
 setInterval(()=>{try{staleUI()}catch(e){}},3000);
 function driveOffCheck(spd){
+  if(T.needLoc){if(spd!=null&&spd>5)T.needLoc=null;else if(T.lat!=null&&Date.now()-(T.posAt||0)<60000)chargePlace(T.needLoc)}
   if(spd!=null&&spd>5)T.droveAt=Date.now();
   if(!EV)return;
   T.moveN=spd!=null&&spd>5?(T.moveN||0)+1:0;
@@ -1257,11 +1409,33 @@ const CHKEY=VK('chargetide-charges');let CHARGES=[];try{CHARGES=JSON.parse(local
 let CHS=null;try{CHS=JSON.parse(localStorage.getItem(VK('chargetide-chs'))||'null')}catch(e){}
 const saveCh=()=>{try{localStorage.setItem(CHKEY,JSON.stringify(CHARGES));localStorage.setItem(VK('chargetide-chs'),JSON.stringify(CHS))}catch(e){}};
 const guessChg=kw=>kw<=3.3?'granny':kw>25?'dc':(S.chg==='ac'?'ac':'home');
+// energy taken from the plug: what reached the battery plus the usual loss (an estimate)
+const LOSS={granny:0.12,home:0.10,ac:0.10,dc:0.05},gridK=c=>c.kwh/(1-LOSS[c.chg]);
+const HH=1800000,hhI=t=>Math.floor(t/HH);
+// price at a moment, in pence: your Octopus tariff when it is known, otherwise your own figures in Settings
+function priceAt(t){const o=octoRate(t);if(o!=null)return o;const d=new Date(t),m=d.getHours()*60+d.getMinutes();let f=mins($('cFrom').value),e=mins($('cTo').value);const cheap=f<=e?m>=f&&m<e:m>=f||m<e;return cheap?(n('cP')||0):(n('fP')||0)}
+// when a charge took power. A charge ChargeTide could not see is matched to the busiest stretch on your meter, or on a wallbox to the cheapest stretch, or else taken from when it was plugged in
+const winMemo=new Map();
+function chargeWin(c){if(!c.est)return [c.start,Math.max(c.end,c.start+60000)];const key=c.start+'|'+c.end+'|'+c.chg+'|'+OV;if(winMemo.has(key))return winMemo.get(key);
+  const len=Math.min(c.end-c.start,gridK(c)/Math.max(1,wallKw[c.chg]())*3.6e6),k=Math.max(1,Math.ceil(len/HH)),a=hhI(c.start),b=hhI(c.end);let w=[c.start,c.start+Math.max(len,60000)];
+  if(!(c.plugged&&c.chg==='granny')&&b-a<=700&&b-a>k&&(c.chg==='home'||c.chg==='granny')){const have=OD.imp&&OD.imp[a+1]!=null&&OD.imp[b-1]!=null;
+    if(have||c.chg==='home'){let best=-1e9,at=a;for(let i=a;i+k<=b;i++){let v=0;for(let j=i;j<i+k;j++)v+=have?(OD.imp[j]||0):-priceAt(j*HH);if(v>best+1e-9){best=v;at=i}}w=[Math.max(c.start,at*HH),Math.max(c.start,at*HH)+len]}}
+  if(winMemo.size>600)winMemo.clear();winMemo.set(key,w);return w}
+// a home charge split into its half hours: day, energy and cost
+function chargeParts(c){const [a,b]=chargeWin(c),g=gridK(c),out=[];for(let t=a;t<b;){const e=Math.min(b,(hhI(t)+1)*HH),k=g*(e-t)/(b-a);out.push([dayKey(t),k,k*priceAt(t)/100]);t=e}return out}
 function chargeCost(c){
-  if(c.chg==='granny'||c.chg==='home'){const loss=c.chg==='granny'?0.12:0.10,grid=c.kwh/(1-loss);
-    const mid=new Date(c.start);mid.setHours(0,0,0,0);const a=(c.start-mid)/60000,b=(c.end-mid)/60000,len=Math.max(1,b-a);
-    const cheap=cheapOverlap(a,b),f=Math.min(1,cheap/len);return grid*(f*(n('cP')||0)+(1-f)*(n('fP')||0))/100}
-  return c.cost!=null?c.cost:null}
+  if(c.chg==='granny'||c.chg==='home')return chargeParts(c).reduce((x,p)=>x+p[2],0);
+  return c.cost!=null?c.cost:c.ppk!=null?c.ppk*gridK(c)/100:null}
+// where a charge happened, so home and public chargers can be told apart and a charger's last price remembered. Kept on this phone
+const HOMEKEY='chargetide-homeloc';let HOMELOC=null;try{HOMELOC=JSON.parse(localStorage.getItem(HOMEKEY)||'null')}catch(e){}
+const distM=(a,b,c,d)=>{const R=Math.PI/180,x=(d-b)*R*Math.cos((a+c)/2*R),y=(c-a)*R;return 6371000*Math.hypot(x,y)};
+function setHome(c){if(c.lat==null)return;HOMELOC=[c.lat,c.lon];try{localStorage.setItem(HOMEKEY,JSON.stringify(HOMELOC))}catch(e){}}
+function chargePlace(c){if(T.lat==null||Date.now()-(T.posAt||0)>60000){T.needLoc=c;return}T.needLoc=null;c.lat=+T.lat.toFixed(5);c.lon=+T.lon.toFixed(5);
+  if(S.pending&&(S.pending.chg==='home'||S.pending.chg==='granny')&&c.chg===S.pending.chg)setHome(c);
+  else if(HOMELOC&&(c.chg==='home'||c.chg==='granny')&&distM(c.lat,c.lon,HOMELOC[0],HOMELOC[1])>300)c.chg='ac';
+  fillPrice(c);saveCh();try{showCharges()}catch(e){}}
+function fillPrice(c){if((c.chg!=='ac'&&c.chg!=='dc')||c.lat==null||c.ppk!=null||c.cost!=null)return;
+  for(let i=CHARGES.length;i--;){const o=CHARGES[i];if(o!==c&&o.chg===c.chg&&o.ppk!=null&&o.lat!=null&&distM(c.lat,c.lon,o.lat,o.lon)<150){c.ppk=o.ppk;c.ppkOld=true;return}}}
 function chargeStep(now,kw,spd){
   if(!EV||kw==null)return;
   const charging=kw<-0.5&&(spd==null||spd<2);
@@ -1279,24 +1453,25 @@ function chargeStep(now,kw,spd){
 function missedCharge(soc){let L=null;try{L=JSON.parse(localStorage.getItem(VK('chargetide-lastsoc'))||'null')}catch(e){}
   if(!L||L.v==null||!L.t||CHS)return;const now=Date.now(),up=soc-L.v;if(up<2||now-L.t<600000)return;
   const last=CHARGES.length?CHARGES[CHARGES.length-1]:null;if(last&&last.end>L.t)return;
-  const k=up/100*kwh(),h=(now-L.t)/3.6e6,c={start:L.t,end:now,socFrom:L.v,socTo:soc,kwh:k,peak:null,chg:guessChg(k/h),cost:null,est:true};
-  CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);saveCh();try{showCharges()}catch(e){}
+  const k=up/100*kwh(),h=(now-L.t)/3.6e6,pl=S.pending&&S.pending.t>=L.t-600000&&S.pending.t<now?S.pending:null,c={start:pl?pl.t:L.t,end:now,socFrom:L.v,socTo:soc,kwh:k,peak:null,chg:pl?pl.chg:guessChg(k/h),cost:null,est:true,plugged:!!pl};
+  CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);saveCh();chargePlace(c);try{showCharges()}catch(e){}
   log('Missed charge found: battery '+Math.round(L.v)+'% when last seen, now '+Math.round(soc)+'%. Logged about '+k.toFixed(1)+' kWh between those times');addNote('Missed charge found: '+Math.round(L.v)+'% to '+Math.round(soc)+'%, about '+k.toFixed(1)+' kWh (an estimate, as ChargeTide could not see it happen).')}
 function endCharge(){
-  if(!CHS)return;const c={start:CHS.start,end:CHS.lastChg,socFrom:CHS.socFrom,socTo:CHS.socTo,kwh:CHS.kwh,peak:CHS.peak,chg:guessChg(CHS.peak),cost:null};CHS=null;
-  if(c.kwh>=0.2){CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);log('Charge logged: '+c.kwh.toFixed(1)+' kWh, '+CHN[c.chg])}
+  if(!CHS)return;const c={start:CHS.start,end:CHS.lastChg,socFrom:CHS.socFrom,socTo:CHS.socTo,kwh:CHS.kwh,peak:CHS.peak,chg:S.pending&&S.pending.t>=CHS.start-1800000&&S.pending.t<=CHS.start+1800000?S.pending.chg:guessChg(CHS.peak),cost:null};CHS=null;
+  if(c.kwh>=0.2){CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);chargePlace(c);log('Charge logged: '+c.kwh.toFixed(1)+' kWh, '+CHN[c.chg])}
   saveCh();showCharges();
 }
 function showCharges(){
   const d=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const m=dayKey(Date.now()).slice(0,7),mc=CHARGES.filter(c=>dayKey(c.start).slice(0,7)===m);
   let k=0,cost=0,home=0,missing=0;for(const c of mc){k+=c.kwh;const x=chargeCost(c);if(x==null)missing++;else{cost+=x;if(c.chg==='home'||c.chg==='granny')home+=x}}
-  $('chSum').textContent=mc.length?'This month: '+mc.length+' charges, '+k.toFixed(1)+' kWh added, £'+cost.toFixed(2)+' (home £'+home.toFixed(2)+')'+(missing?'. '+missing+' public charge'+(missing>1?'s have':' has')+' no cost yet: tap Add cost.':'.'):'No charges logged this month yet.';
-  $('chList').innerHTML=CHARGES.length?CHARGES.map((c,i)=>[c,i]).slice(-15).reverse().map(([c,i])=>{const x=chargeCost(c);return '<li><span>'+d(c.start)+'<br><small>'+(c.socFrom!=null?Math.round(c.socFrom)+'%':'?')+' to '+(c.socTo!=null?Math.round(c.socTo)+'%':'?')+', '+c.kwh.toFixed(1)+' kWh, '+(c.est?'not watched: added while ChargeTide could not see the van, start and end times unknown':Math.round((c.end-c.start)/60000)+' min')+'</small><br><button type="button" class="small ghost" data-ci="'+i+'" data-ca="chg">'+CHN[c.chg]+' (change)</button>'+((c.chg==='ac'||c.chg==='dc')?' <button type="button" class="small ghost" data-ci="'+i+'" data-ca="cost">'+(c.cost!=null?'Change cost':'Add cost')+'</button>':'')+'</span><b>'+(x!=null?'£'+x.toFixed(2):'–')+'</b></li>'}).join(''):'<li><span>No charges logged yet. Leave ChargeTide connected while you charge.</span><b></b></li>';
+  $('chSum').textContent=mc.length?'This month: '+mc.length+' charge'+(mc.length===1?'':'s')+', '+k.toFixed(1)+' kWh added, about £'+cost.toFixed(2)+' (home £'+home.toFixed(2)+')'+(missing?'. '+missing+' public charge'+(missing>1?'s have':' has')+' no price yet: tap Add price.':'.'):'No charges logged this month yet.';if(S.tab==='money')showMoney();
+  $('chList').innerHTML=CHARGES.length?CHARGES.map((c,i)=>[c,i]).slice(-15).reverse().map(([c,i])=>{const x=chargeCost(c);return '<li><span>'+d(c.start)+'<br><small>'+(c.socFrom!=null?Math.round(c.socFrom)+'%':'?')+' to '+(c.socTo!=null?Math.round(c.socTo)+'%':'?')+', '+c.kwh.toFixed(1)+' kWh, '+(c.est?'not watched: added while ChargeTide could not see the van, start and end times unknown':Math.round((c.end-c.start)/60000)+' min')+''+(c.ppk!=null?', '+c.ppk+'p per kWh'+(c.ppkOld?' (last price here, check it)':''):'')+(c.chg==='granny'||c.chg==='home'?', cost estimated':c.ppk!=null&&c.cost==null?', cost worked out':'')+'</small><br><button type="button" class="small ghost" data-ci="'+i+'" data-ca="chg">'+CHN[c.chg]+' (change)</button>'+((c.chg==='ac'||c.chg==='dc')?' <button type="button" class="small ghost" data-ci="'+i+'" data-ca="cost">'+(c.cost!=null||c.ppk!=null?'Change price':'Add price')+'</button>':'')+'</span><b>'+(x!=null?'£'+x.toFixed(2):'–')+'</b></li>'}).join(''):'<li><span>No charges logged yet. Leave ChargeTide connected while you charge.</span><b></b></li>';
 }
 $('chList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CHARGES[+b.dataset.ci];if(!c)return;
-  if(b.dataset.ca==='chg'){c.chg=CH[(CH.indexOf(c.chg)+1)%CH.length]}
-  else{const v=prompt('What did this charge cost in pounds?',c.cost!=null?c.cost.toFixed(2):'');if(v===null)return;const f=parseFloat(v);c.cost=isFinite(f)&&f>=0?f:null}
+  if(b.dataset.ca==='chg'){c.chg=CH[(CH.indexOf(c.chg)+1)%CH.length];if(c.chg==='home'||c.chg==='granny')setHome(c);else fillPrice(c)}
+  else{const v=prompt('Price per kWh in pence, such as 45. Or type £ and the total you paid, such as £12.50.',c.cost!=null?'£'+c.cost.toFixed(2):c.ppk!=null?String(c.ppk):'');if(v===null)return;const f=parseFloat(v.replace('£','')),good=isFinite(f)&&f>=0;c.ppkOld=false;
+    if(!good){c.cost=null;c.ppk=null}else if(v.includes('£')){c.cost=f;c.ppk=+(f*100/gridK(c)).toFixed(1)}else{c.cost=null;c.ppk=f}}
   saveCh();showCharges()});
 // GRm trips
 $('trGrm').addEventListener('click',()=>{TR.grm=!TR.grm;saveTrip();showTrip();showEff()});
@@ -1312,6 +1487,136 @@ function grmSum(){
   $('grmList').innerHTML=row(mon(0))+row(mon(-1));
   $('grmNote').textContent=perE==null?'Add your fuel price in Settings to see a cost.':EV?'Cost uses your average charging cost over the last 90 days (or your cheap rate until 5 kWh are logged): £'+perE.toFixed(3)+' per kWh.':'Cost uses your fuel price: £'+perE.toFixed(3)+' a litre.';
 }
+
+/* ---------- Octopus Energy: the key goes only to Octopus's own two addresses, never anywhere else ---------- */
+const OKEY='chargetide-okey',ODKEY='chargetide-octo',OHOST=['https://api.oegb-kraken.energy/v1/','https://api.octopus.energy/v1/'];
+let OV=0,OD={};try{OD=JSON.parse(localStorage.getItem(ODKEY)||'{}')||{}}catch(e){}
+for(const k of ['imp','exp','rates','days'])OD[k]=OD[k]||{};OD.slots=OD.slots||[];OD.agr=OD.agr||{imp:[],exp:[]};
+const okey=()=>{try{return localStorage.getItem(OKEY)||''}catch(e){return ''}};
+let octoSaveBad=false;const octoSave=()=>{try{localStorage.setItem(ODKEY,JSON.stringify(OD));octoSaveBad=false}catch(e){if(!octoSaveBad){octoSaveBad=true;log('Octopus: not enough room on the phone to keep the readings')}}};
+class OErr extends Error{}
+async function oReq(path,opt){let last=null;for(const h of OHOST){let r;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+    try{r=await fetch(h+path,{...opt,signal:ac.signal})}catch(e){last=new OErr('Octopus could not be reached. It tries again by itself.');continue}finally{clearTimeout(tm)}
+    if(r.status===401||r.status===403)throw new OErr('Octopus did not accept this key. Copy it again from your Octopus account.');
+    if(r.status===404)return null;if(!r.ok){last=new OErr('Octopus is not answering properly just now. It tries again by itself.');continue}
+    try{return await r.json()}catch(e){last=new OErr('Octopus sent an answer ChargeTide could not read. It tries again by itself.')}}throw last}
+const oAuth=()=>({headers:{Authorization:'Basic '+btoa(okey()+':')}});
+async function oPages(path,size,auth){const out=[];for(let p=1;p<=20;p++){const d=await oReq(path+(path.includes('?')?'&':'?')+'page_size='+size+'&page='+p,auth?oAuth():{});if(!d||!d.results)return p===1?null:out;out.push(...d.results);if(!d.next)break}return out}
+async function oGql(query,variables,token){const d=await oReq('graphql/',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:token}:{})},body:JSON.stringify({query,variables})});
+  if(d&&d.errors&&d.errors.length&&!(d.data&&Object.values(d.data).some(x=>x!=null))){const c=(d.errors[0].extensions||{}).errorCode||'';throw new OErr(/1139|1138|1120/.test(c)?'Octopus did not accept this key. Copy it again from your Octopus account.':'Octopus answered with an error ('+(c||'no code')+').')}return d&&d.data}
+const prodOf=code=>{const m=String(code).match(/^E-[^-]+-(.+)-[A-P]$/);return m?m[1]:null},isIOG=code=>/IOG|INTELLI-(VAR|FIX)|^E-[^-]+-INTELLI-\d/.test(code);
+const hhOf=(o,t)=>o[hhI(t)];
+function pickRate(L,t){if(!L)return null;let a=0,b=L.length-1,f=null;while(a<=b){const m=(a+b)>>1;if(L[m][0]<=t){f=m;a=m+1}else b=m-1}if(f==null)return null;const x=L[f];return x[1]==null||t<x[1]?x[2]:null}
+const agrAt=(k,t)=>(OD.agr[k]||[]).find(a=>a.f<=t&&(a.t==null||t<a.t));
+// night hours for a day and night tariff: 23:30 to 05:30 on Intelligent Go; for Economy 7 the hours in Settings, as Octopus does not publish your meter's own
+function nightAt(code,t){const d=new Date(t),m=d.getHours()*60+d.getMinutes();const f=isIOG(code)?1410:mins($('cFrom').value),e=isIOG(code)?330:mins($('cTo').value);return f<=e?m>=f&&m<e:m>=f||m<e}
+let slotSet=null,slotV=-1;
+function slotHas(i){if(slotV!==OV){slotV=OV;slotSet=new Set();const byDay={};const all=new Set();for(const [a,b] of OD.slots)for(let j=hhI(a);j*HH<b;j++)all.add(j);
+    for(const j of [...all].sort((x,y)=>x-y)){const k=dayKey(j*HH-432e5);byDay[k]=(byDay[k]||0)+1;if(byDay[k]<=12)slotSet.add(j)}}return slotSet.has(i)} // up to 6 hours, midday to midday
+function rateAt(kind,t){const a=agrAt(kind,t);if(!a)return null;const R=OD.rates[a.c];if(!R)return null;const slot=kind==='imp'&&isIOG(a.c)&&slotHas(hhI(t));
+  if(R.day)return pickRate(slot||nightAt(a.c,t)?R.night:R.day,t);
+  if(slot){let m=null;for(let i=-24;i<=24;i++){const v=pickRate(R.std,t+i*HH);if(v!=null&&(m==null||v<m))m=v}return m}
+  return pickRate(R.std,t)}
+const octoRate=t=>okey()?rateAt('imp',t):null;
+const standAt=t=>{const a=agrAt('imp',t),R=a&&OD.rates[a.c];return R?pickRate(R.stand,t):null};
+const rows=L=>L.filter(x=>x.payment_method!=='NON_DIRECT_DEBIT').map(x=>[+new Date(x.valid_from||0),x.valid_to?+new Date(x.valid_to):null,x.value_inc_vat]).sort((a,b)=>a[0]-b[0]);
+function mergeR(old,add,keepFrom){const m=new Map((old||[]).filter(x=>x[1]==null||x[1]>keepFrom).map(x=>[x[0],x]));for(const x of add)m.set(x[0],x);return [...m.values()].sort((a,b)=>a[0]-b[0])}
+let octoBusy=false,octoMsg='';
+const say=m=>{octoMsg=m;$('oSub').textContent=m;$('oDel').classList.toggle('hide',!okey())};
+async function octoGo(first){if(!okey()||octoBusy)return;octoBusy=true;OD.tryAt=Date.now();if(first)say('Connecting to Octopus...');const using=okey();
+  try{const g=await oGql('mutation($k:String!){obtainKrakenToken(input:{APIKey:$k}){token}}',{k:using});const tok=g&&g.obtainKrakenToken&&g.obtainKrakenToken.token;if(!tok)throw new OErr('Octopus did not accept this key. Copy it again from your Octopus account.');
+    const v=await oGql('query{viewer{accounts{number}}}',{},tok);const nums=((v&&v.viewer&&v.viewer.accounts)||[]).map(a=>a.number).filter(Boolean);if(!nums.length)throw new OErr('The key works, but Octopus shows no account for it.');
+    let pts=null,acct=null;for(const num of nums){const a=await oReq('accounts/'+encodeURIComponent(num)+'/',oAuth());const ps=((a&&a.properties)||[]).filter(p=>!p.moved_out_at||new Date(p.moved_out_at)>Date.now());const e=ps.flatMap(p=>p.electricity_meter_points||[]);if(e.some(m=>!m.is_export)){pts=e;acct=num;break}}
+    if(!pts)throw new OErr('No electricity meter was found on your Octopus account.');
+    const today=new Date();today.setHours(0,0,0,0);const from=+today-62*864e5,D=t=>new Date(t).toISOString();
+    if(OD.acct!==acct){OD={acct,imp:{},exp:{},rates:{},days:{},slots:[],agr:{imp:[],exp:[]}}}
+    for(const kind of ['imp','exp']){const ms=pts.filter(m=>!!m.is_export===(kind==='exp'));
+      OD.agr[kind]=ms.flatMap(m=>(m.agreements||[]).map(a=>({c:a.tariff_code,f:+new Date(a.valid_from||0),t:a.valid_to?+new Date(a.valid_to):null}))).sort((a,b)=>b.f-a.f).slice(0,20);
+      const have=Object.keys(OD[kind]).map(Number),since=have.length?Math.max(from,Math.max(...have)*HH-5*864e5):from,got={};
+      for(const m of ms)for(const mt of m.meters||[]){if(!mt.serial_number)continue;const L=await oPages('electricity-meter-points/'+encodeURIComponent(m.mpan)+'/meters/'+encodeURIComponent(mt.serial_number)+'/consumption/?period_from='+D(since)+'&period_to='+D(+today)+'&order_by=period',5000,true);
+        for(const x of L||[]){const i=hhI(+new Date(x.interval_start));got[i]=(got[i]||0)+x.consumption}}
+      for(const [i,k] of Object.entries(got))OD[kind][i]=+k.toFixed(3);for(const i of have)if(i*HH<from)delete OD[kind][i];
+      for(const a of OD.agr[kind].filter(a=>a.t==null||a.t>from)){const pr=prodOf(a.c);if(!pr)continue;const R=OD.rates[a.c]||{},base='products/'+pr+'/electricity-tariffs/'+a.c+'/',end=+today+3*864e5;
+        const q=t0=>'?period_from='+D(t0)+'&period_to='+D(end),t0=R.at?Math.max(from,R.at-3*864e5):from;
+        let std=null;try{std=/^E-2R/.test(a.c)?null:await oPages(base+'standard-unit-rates/'+q(t0),1500)}catch(e){if(!R.day)throw e}
+        if(std&&std.length){R.std=mergeR(R.std,rows(std),from);delete R.day;delete R.night}
+        else if(!R.std){const d=await oPages(base+'day-unit-rates/'+q(from),1500),nn=await oPages(base+'night-unit-rates/'+q(from),1500);if(d&&nn&&d.length&&nn.length){R.day=rows(d);R.night=rows(nn)}}
+        if(kind==='imp'){const st=await oPages(base+'standing-charges/'+q(from),1500);if(st)R.stand=rows(st)}
+        if(!R.name){const p=await oReq('products/'+pr+'/',{});R.name=(p&&p.display_name)||pr}
+        R.at=Date.now();OD.rates[a.c]=R}}
+    const cur=agrAt('imp',Date.now());
+    if(cur&&isIOG(cur.c)){const now=Date.now(),seen=[];
+      try{const c=await oGql('query($a:String!){completedDispatches(accountNumber:$a){start end}}',{a:acct},tok);for(const x of (c&&c.completedDispatches)||[])if(x&&x.start&&x.end)seen.push([+new Date(x.start),+new Date(x.end)])}catch(e){log('Octopus: finished smart slots not available ('+e.message+')')}
+      let plan=null;try{const d=await oGql('query($a:String!){devices(accountNumber:$a){id}}',{a:acct},tok);plan=[];for(const v of (d&&d.devices)||[]){const f=await oGql('query($d:String!){flexPlannedDispatches(deviceId:$d){start end type}}',{d:v.id},tok);for(const x of (f&&f.flexPlannedDispatches)||[])if(x&&x.start&&x.end&&x.type!=='BOOST')plan.push([+new Date(x.start),+new Date(x.end)])}}catch(e){log('Octopus: planned smart slots not available ('+e.message+')')}
+      // a planned slot is replaced by each new plan until it starts; once started it is kept, as Octopus soon stops listing it
+      const m=new Map(OD.slots.filter(x=>x[1]>from&&(x[0]<=now||!plan)).concat(seen,plan||[]).map(x=>[x.join('-'),x]));OD.slots=[...m.values()].sort((a,b)=>a[0]-b[0])}
+    if(okey()!==using){OD={imp:{},exp:{},rates:{},days:{},slots:[],agr:{imp:[],exp:[]}};return} // the key was deleted or changed meanwhile
+    OV++;octoDays();fillTariff();OD.at=Date.now();octoSave();
+    const nm=cur&&OD.rates[cur.c]&&OD.rates[cur.c].name;say('Connected. '+(nm?'Tariff: '+nm+'. ':'')+'Last checked '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.'+(cur&&octoRate(Date.now())==null?' Octopus does not publish prices for this tariff, so your own figures in Settings are used.':''));
+    log('Octopus: readings updated, '+Object.keys(OD.imp).length+' import and '+Object.keys(OD.exp).length+' export half hours'+(OD.slots.length?', '+OD.slots.length+' smart slots':''));
+  }catch(e){const m=e instanceof OErr?e.message:'Something went wrong reading Octopus. It tries again by itself.';if(okey())say(m);log('Octopus: '+(e&&e.message||e))}
+  finally{octoBusy=false;try{showMoney();showCharges();showEff()}catch(e){}}}
+// every 30 minutes for smart slots on Intelligent Go, otherwise every 6 hours; sooner when the Money page is opened
+function octoDue(open){if(!okey()||octoBusy||!EV)return;const a=agrAt('imp',Date.now()),every=open?900000:a&&isIOG(a.c)?1800000:216e5;if(Date.now()-(OD.tryAt||0)>every)octoGo(false)}
+setInterval(()=>{try{octoDue()}catch(e){}},60000);
+// each day's totals, kept after the half hours themselves are dropped
+function octoDays(){const D={},rd=x=>+x.toFixed(4);
+  for(const [kind,ks,ps] of [['imp','bk','b'],['exp','ek','e']])for(const [i,k] of Object.entries(OD[kind])){const t=i*HH,d=dayKey(t),x=D[d]||(D[d]={bk:0,b:0,ek:0,e:0,n:0,np:0});x[ks]+=k;const p=rateAt(kind,t);if(p==null){if(k>0)x.np++}else x[ps]+=k*p/100;if(kind==='imp')x.n++}
+  const first=Math.min(...Object.keys(OD.imp).map(Number)),part=isFinite(first)?dayKey(first*HH):'';
+  for(const [d,x] of Object.entries(D)){if(d===part&&OD.days[d])continue;const st=standAt(+new Date(d+'T12:00'));OD.days[d]={bk:rd(x.bk),b:rd(x.b),ek:rd(x.ek),e:rd(x.e),s:st==null?null:rd(st/100),n:x.n,np:x.np}}
+  const ks=Object.keys(OD.days).sort();while(ks.length>800)delete OD.days[ks.shift()]}
+// put the real prices, and the cheap hours when Octopus publishes them, into Settings
+function fillTariff(){const now=Date.now(),a=agrAt('imp',now),R=a&&OD.rates[a.c];if(!R)return;const f2=x=>String(+x.toFixed(2));let hours=false;
+  if(R.day){const d=pickRate(R.day,now),nn=pickRate(R.night,now);if(d==null||nn==null)return;$('cP').value=f2(nn);$('fP').value=f2(d);if(isIOG(a.c)){$('cFrom').value='23:30';$('cTo').value='05:30';hours=true}}
+  else{const L=R.std.filter(x=>x[0]>now-3*864e5&&x[0]<now+864e5),vs=[...new Set(L.map(x=>x[2]))].sort((x,y)=>x-y);if(vs.length===2){const c=L.filter(x=>x[2]===vs[0]&&x[1]).pop();if(!c)return;$('cP').value=f2(vs[0]);$('fP').value=f2(vs[1]);$('cFrom').value=clk(c[0]);$('cTo').value=clk(c[1]);hours=true}
+    else if(vs.length>2){$('tarSrc').textContent=R.name+' changes price through the day, so the figures below are not used for costs. The cheapest plan still uses them.';return}
+    else{const v=pickRate(R.std,now);if(v==null)return;$('cP').value=f2(v);$('fP').value=f2(v);hours=true}}
+  $('tarSrc').textContent='From Octopus: '+R.name+(hours?'.':'. Octopus does not publish the night hours for your meter, so check the cheap rate start and end below against your meter or bill.');OD.tar=$('tarSrc').textContent;save();calc()}
+$('oSave').addEventListener('click',()=>{const k=$('oKey').value.trim();if(!k){say('Paste your key in the box first.');return}try{localStorage.setItem(OKEY,k)}catch(e){say('This phone would not save the key.');return}log('Octopus key saved');octoGo(true)});
+$('oDel').addEventListener('click',()=>{try{localStorage.removeItem(OKEY);localStorage.removeItem(ODKEY)}catch(e){}OD={imp:{},exp:{},rates:{},days:{},slots:[],agr:{imp:[],exp:[]}};OV++;$('oKey').value='';$('tarSrc').textContent='Your own figures.';say('Key and Octopus readings deleted from this phone.');log('Octopus key deleted');showMoney();showCharges()});
+$('abrpDel').addEventListener('click',()=>{$('abrpTok').value='';S.abrpOn=false;$('abrpOn').checked=false;save();$('abrpSub').textContent='Token deleted from this phone.';log('ABRP token deleted')});
+/* ---------- odometer by day, and the Money page ---------- */
+const ODOKEY=VK('chargetide-odo');let ODO={};try{ODO=JSON.parse(localStorage.getItem(ODOKEY)||'{}')||{}}catch(e){}
+function odoDay(v){const d=dayKey(Date.now()),x=ODO[d];if(x&&v<x[0])return;if(x&&v===x[1])return;ODO[d]=x?[x[0],v]:[v,v];const ks=Object.keys(ODO).sort();while(ks.length>800)delete ODO[ks.shift()];try{localStorage.setItem(ODOKEY,JSON.stringify(ODO))}catch(e){}}
+let MP='month';
+const dOf=k=>new Date(k+'T12:00'),addD=(k,x)=>{const d=dOf(k);d.setDate(d.getDate()+x);return dayKey(d)};
+const perOf=k=>MP==='day'?k:MP==='month'?k.slice(0,7):addD(k,-((dOf(k).getDay()+6)%7)); // weeks start on Monday
+const perName=p=>MP==='day'?dOf(p).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):MP==='month'?dOf(p+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Week from '+dOf(p).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const gbp=x=>(x<0?'−£':'£')+Math.abs(x).toFixed(2);
+function showMoney(){if(!EV)return;document.querySelectorAll('[data-mp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mp===MP));
+  const today=dayKey(Date.now()),yest=addD(today,-1),P={},Q=k=>P[k]||(P[k]={bk:0,b:0,ek:0,e:0,s:0,vk:0,v:0,days:0,short:0,np:0,from:null,to:null});
+  for(const [d,x] of Object.entries(OD.days)){if(d>yest)continue;const q=Q(perOf(d));q.bk+=x.bk;q.b+=x.b;q.ek+=x.ek;q.e+=x.e;q.s+=x.s||0;q.days++;if(x.n<46)q.short++;q.np+=x.np;q.to=!q.to||d>q.to?d:q.to;q.from=!q.from||d<q.from?d:q.from}
+  const cut=addD(today,-800),chg=CHARGES.filter(c=>dayKey(c.end)>=cut);
+  for(const c of chg)if(c.chg==='home'||c.chg==='granny')for(const [d,k,m] of chargeParts(c)){if(d>yest)continue;const q=Q(perOf(d));q.vk+=k;q.v+=m}
+  const has=Object.keys(OD.days).length>0,ks=Object.keys(P).sort().reverse(),k0=ks[0],q=P[k0];
+  $('mnNote').textContent=!okey()?'Add your Octopus key in Settings to see what you bought and exported. Until then this page uses your own prices.':has?'From your smart meter, up to '+dOf(Object.keys(OD.days).filter(d=>d<=yest).sort().pop()||yest).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'.':octoBusy?'Reading your meter from Octopus...':(octoMsg||'No meter readings yet.');
+  const k1=x=>x.toFixed(1)+' kWh';$('mnWhen').textContent=q?perName(k0)+(MP!=='day'&&k0===perOf(yest)?', so far':''):'';
+  $('mnBuy').textContent=q&&q.days?gbp(q.b):'–';$('mnBuyK').textContent=q&&q.days?k1(q.bk):'';$('mnOut').textContent=q&&q.days?gbp(q.e):'–';$('mnOutK').textContent=q&&q.days?k1(q.ek):'';
+  $('mnVan').textContent=q&&q.vk?gbp(q.v):'–';$('mnVanK').textContent=q&&q.vk?k1(q.vk):'';$('mnNet').textContent=q&&q.days?gbp(q.b+q.s-q.e):'–';$('mnStand').textContent=q&&q.days?'standing '+gbp(q.s):'';
+  const lim=MP==='day'?14:MP==='week'?8:12;
+  $('mnList').innerHTML=ks.slice(0,lim).map(k=>{const x=P[k];return '<li><span>'+esc(perName(k))+'<br><small>'+(x.days?'Bought '+k1(x.bk)+' '+gbp(x.b)+', exported '+k1(x.ek)+' '+gbp(x.e):'No meter readings')+(x.vk?'. Van about '+gbp(x.v):'')+(x.short?'. '+(MP==='day'?'Some half hours are missing':x.short+' day'+(x.short>1?'s':'')+' with half hours missing'):'')+(x.np?'. Some half hours have no price':'')+'</small></span><b>'+(x.days?gbp(x.b+x.s-x.e):'–')+'</b></li>'}).join('');
+  const nx=OD.slots.filter(x=>x[1]>Date.now());$('mnSlots').textContent=nx.length?'Extra or planned smart slots: '+nx.slice(0,4).map(x=>clk(x[0])+' to '+clk(x[1])).join(', ')+'.':'';
+  $('mnGo').classList.toggle('hide',!okey());
+  // mileage for the same kind of period, the current one, up to now
+  const p=perOf(today),name=MP==='day'?'Today':MP==='week'?'This week':'This month',ds=Object.keys(ODO).sort(),inP=ds.filter(d=>perOf(d)===p),bef=ds.filter(d=>perOf(d)<p).pop();
+  let mi=null,odo=false;if(inP.length){mi=ODO[inP[inP.length-1]][1]-(bef?ODO[bef][1]:ODO[inP[0]][0]);odo=true}else if(VEH!=='vivaro'){mi=TRIPS.filter(t=>perOf(dayKey(t.start))===p).reduce((a,t)=>a+t.mi,0)+(perOf(dayKey(TR.start))===p?TR.mi:0)}
+  const cs=CHARGES.filter(c=>perOf(dayKey(c.end))===p&&(!odo||bef||dayKey(c.end)>=inP[0])),kin=cs.reduce((a,c)=>a+gridK(c),0),costs=cs.map(chargeCost),miss=costs.filter(x=>x==null).length,cost=costs.reduce((a,x)=>a+(x||0),0);
+  $('miLb').textContent=odo?'Miles, from the odometer':'Miles, from your trips';$('miMi').textContent=mi!=null?mi.toFixed(mi<100?1:0):'–';$('miK').textContent=kin?k1(kin):'–';
+  $('miP').textContent=mi>=10&&kin&&!miss?(cost*100/mi).toFixed(1)+'p':'–';$('miE').textContent=mi>=10&&kin?(mi/kin).toFixed(1):'–';
+  $('miNote').textContent=name+(odo&&!bef?', since '+dOf(inP[0]).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'')+'. '+(miss?'Add a price to '+miss+' public charge'+(miss>1?'s':'')+' on the Charge page to see pence per mile. ':'')+'Month is the fairest view, as a charge and the miles it gives can fall on different days.'}
+document.querySelectorAll('[data-mp]').forEach(b=>b.addEventListener('click',()=>{MP=b.dataset.mp;showMoney()}));
+$('mnGo').addEventListener('click',()=>{$('mnNote').textContent='Reading your meter from Octopus...';octoGo(false)});
+/* ---------- privacy page ---------- */
+function showPriv(){const on=(a,b)=>'<li><b>'+a+'</b>'+b+'</li>';
+  $('privList').innerHTML=(EV?on('ABRP (A Better Route Planner): '+(S.abrpOn&&$('abrpTok').value.trim()?'on':'off'),'Only if you tick Send to ABRP. Every 15 seconds while reading: battery %, health, speed, power, voltage, current, height and location, with your ABRP token. It goes to api.iternio.com, so ABRP can plan from your live charge.')+on('Octopus Energy: '+(okey()?'on':'off'),'Only if you add your key. The key, your account number and your meter numbers go to Octopus\'s own addresses, api.oegb-kraken.energy and api.octopus.energy, to read your tariff, prices, meter readings and smart charging slots. Nothing about the vehicle is sent.'):'')
+    +on('The log file you chose','Only if you set one up. It is written where you picked, such as OneDrive, so that service holds a copy. It has times, readings and events. It has no keys and no full VIN.')
+    +on('Files and logs you share','Only when you tap Share, Copy or Export, and only to where you choose. An export includes your trips, costs and the places you charged.')
+    +(window.CT_NATIVE?'':on('This web page','Loads from GitHub, which sees that your browser asked for it, as with any website.'))
+    +on('Nothing else','The dongle, notifications and Android Auto work on your phone and in the vehicle only.')}
+$('privBtn').addEventListener('click',()=>{showPriv();showTab('privacy')});$('privBack').addEventListener('click',()=>showTab('setup'));
+$('oKey').value=okey();if(OD.tar&&okey())$('tarSrc').textContent=OD.tar;$('oDel').classList.toggle('hide',!okey());
+if(okey())$('oSub').textContent=OD.at?'Connected. Last checked '+new Date(OD.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'Key saved.';
+for(const k of ['cFrom','cTo','cP','fP'])$(k).addEventListener('change',()=>{OV++;if(okey())octoDays()});
 
 function fillHave(){
   if(!EV)return;if(live.soc!=null){$('haveSub').textContent='Live from the dongle.';return}
@@ -1486,7 +1791,8 @@ async function drivePoll(){
   if(window.CT_car)CT_car.data({soc:live.soc,miles:milesLeft,kw:live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null,spd});
 }
 const ECOKEY=VK('chargetide-ecomax');
-function ecoTop(){const f=VEH==='vivaro'?4:((VP.set&&VP.set.best)||4);let m=0;try{m=+localStorage.getItem(ECOKEY)||0}catch(e){}return Math.max(f,m)}
+const pubBest=()=>pos('pubE',VP.pub||4);
+function ecoTop(){const f=pubBest();let m=0;try{m=+localStorage.getItem(ECOKEY)||0}catch(e){}return Math.max(f,m)}
 // Economy pages: 1 last 30 miles (always first when the app opens), 2 overall, 3 instant
 const ECO={pg:0,lock:false,at:0,hold:0},ECOP=['Last 30 miles','Overall','Instant'],ECOBACK=45000,ECOHOLD=3000;
 let INST=[];
@@ -1495,12 +1801,14 @@ function instNow(){if(!connected||!INST.length||Date.now()-INST[INST.length-1].t
   const kw=INST.reduce((a,x)=>a+x.kw,0)/INST.length,mph=INST.reduce((a,x)=>a+x.mph,0)/INST.length;return kw<-0.5?'Regen':kw>0?mph/kw:99}
 function ecoTile(){const t=$('tlEco');if(!t)return;
   const e=ECO.pg===0?ecoMain():ECO.pg===1?overall()??ECOSTART:instNow(),f=$('eFill'),v=$('lvEco');
-  $('lbEco').textContent=ECOP[ECO.pg];$('unEco').textContent=e==='Regen'?'':'mi/kWh';
+  // gold: the figure shown has reached the published best. Only for real figures from driving, never the starting figure or Instant
+  const gold=typeof e==='number'&&(ECO.pg===0?rollNow()??overall():ECO.pg===1?overall():null)!=null&&Math.round(e*10)/10>=pubBest();t.classList.toggle('gold',gold);
+  $('lbEco').textContent=(gold?'★ ':'')+(ECO.pg===0&&rollNow()==null?(overall()!=null?'Overall, until 10 miles':'Starting figure'):ECOP[ECO.pg]);$('unEco').textContent=e==='Regen'?'':'mi/kWh';
   $('ecoDots').innerHTML=(ECO.lock?'<svg viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2.5 0h7V7a3.5 3.5 0 0 0-7 0z"/></svg>':'')+ECOP.map((x,i)=>'<i'+(i===ECO.pg?' class="on"':'')+'></i>').join('');
-  t.setAttribute('aria-label','Economy, '+ECOP[ECO.pg]+(ECO.lock?', locked. Tap to unlock':'. Tap for the next page, hold 3 seconds to lock'));
+  t.setAttribute('aria-label','Economy, '+ECOP[ECO.pg]+(gold?', published best reached':'')+(ECO.lock?', locked. Tap to unlock':'. Tap for the next page, hold 3 seconds to lock'));
   if(e==='Regen'){v.textContent='Regen';f.style.height='100%';f.classList.add('for');f.classList.remove('amb','red');tone(v,'c-for');return}
   if(e==null||!isFinite(e)||e<=0){v.textContent='–';f.style.height='0';tone(v,'');return}
-  if(ECO.pg===0&&e>ecoTop())try{localStorage.setItem(ECOKEY,String(Math.ceil(e*10)/10))}catch(x){}
+  if(ECO.pg===0&&rollNow()!=null&&e>ecoTop())try{localStorage.setItem(ECOKEY,String(Math.ceil(e*10)/10))}catch(x){}
   v.textContent=e>9.9?'9.9+':e.toFixed(1);f.style.height=(Math.min(1,e/ecoTop())*100).toFixed(1)+'%';
   const c=e>2.5?'for':e>=2?'':e>=1.5?'amb':'red';f.classList.toggle('for',c==='for');f.classList.toggle('amb',c==='amb');f.classList.toggle('red',c==='red');
   tone(v,c==='for'?'c-for':c==='amb'?'c-amb':c==='red'?'c-red':'c-ok')}
@@ -1574,7 +1882,7 @@ function liveUI(spd,inst){
   if(on){
     const use=useMpk(),k=live.kwhLeft;
     $('lvMiles').textContent=Math.round(k*use);
-    $('lvSub').textContent=k.toFixed(1)+' kWh left. Using '+use.toFixed(2)+' miles per kWh, '+ecoFrom();
+    $('lvSub').textContent='';
     const to10=(k-0.1*kwh())*use;$('lvWarn').textContent=live.soc<=25?'At this rate you will reach 10% in about '+Math.max(0,Math.round(to10))+' miles.':'';
     $('lvSoc').textContent=live.soc.toFixed(0);batFill(live.soc);kwhTile();ecoTile();tone($('lvSoc'),live.soc<=10?'c-red':live.soc<=20?'c-amb':'c-ok');
     {const kw=live.volt!=null&&live.amp!=null?live.volt*live.amp/1000:null;powTile(kw,spd)}
@@ -1588,21 +1896,20 @@ function showTyres(t){$('tyreBox').classList.remove('hide');const f=x=>x!=null?x
 async function read12(){const r=await send('ATRV',1500);const m=r&&r.match(/(\d{1,2}\.\d)\s*V/i);const v=m?parseFloat(m[1]):null;return v!=null&&v>5&&v<17?v:null}
 function show12(v){
   if(v==null){$('b12').textContent='–';tone($('b12'),'');$('b12Sub').textContent='';return}
-  const st=v>=13.2?'Being charged by the vehicle':v>=12.4?'Healthy':v>=12.2?'Getting low':v>=11.8?'Low: the 12 V battery may be weak':'Very low: get the 12 V battery tested';
+  const st=v>=13.2?'Being charged by the vehicle':v>=12.4?'Healthy':v>=12.2?'A little low. No action needed unless it stays low for a week':v>=11.8?'Low. If it stays low for a week, ask for a 12 V battery test at the next service':'Very low. Ask for a 12 V battery test at the next service, or sooner if the vehicle is slow to start';
   $('b12').textContent=v.toFixed(1)+' V';tone($('b12'),v>14.8?'c-red':v>=12.4?'c-ok':v>=12.2?'c-amb':'c-red');rec('v12'+(v>=13.2?'c':'r'),v);
   $('b12Sub').textContent='12 V battery: '+st+'. Read at the OBD socket, so it can be about 0.1 to 0.2 V below the battery itself. With the vehicle off and resting, 12.4 V or more is healthy; with it on, about 13.5 to 14.5 V means it is charging.';
   $('b12Sub').className='sub'+(v<12.2?' warn':'');
   if(v<12.2&&!T.low12){T.low12=true;log('12 V battery low: '+v.toFixed(1)+' V')}else if(v>=12.4)T.low12=false;
 }
-async function readCable(why){const out=[];for(const did of ['D854','D855']){let b=null;try{b=await req(ROUTES.c58f,did)}catch(e){}out.push(did+' '+(b&&b.length?hex(b):'no reply'));if(did==='D854'&&b&&b.length)$('cableLine').textContent='Charge cable code: value '+b[0]+' (raw '+hex(b)+') '+why+' at '+tnow()+'. Not yet confirmed which value means plugged in.'}
+async function readCable(why){const out=[];for(const did of ['D854','D855']){let b=null;try{b=await req(ROUTES.c58f,did)}catch(e){}out.push(did+' '+(b&&b.length?hex(b):'no reply'))}
   log('Cable code '+why+' ('+(live.soc!=null?Math.round(live.soc)+'%':'?')+'): '+out.join(', '))}
 async function batteryPoll(){
   $('batNo').classList.add('hide');$('batBox').classList.remove('hide');
   const now=Date.now();
   if(!EV){if(now-(T.last12||0)>60000){T.last12=now;show12(await read12())}return}
   if(now-(T.last12||0)>60000){T.last12=now;T.v12=await read12();show12(T.v12);safe12(T.v12)}
-  if(VEH==='vivaro'&&T.v12!=null&&T.v12>=12.6&&now-(T.lastCable||0)>60000){T.lastCable=now;let b=null;try{b=await req(ROUTES.c58f,'D854')}catch(e){}
-    $('cableLine').textContent='Charge cable code: '+(b&&b.length?'value '+b[0]+' (raw '+hex(b)+')':'no reply')+' at '+tnow()+'. Not yet confirmed which value means plugged in.';if(b)log('Cable code 22D854: '+hex(b))}
+  if(VEH==='vivaro'&&T.v12!=null&&T.v12>=12.6&&now-(T.lastCable||0)>60000){T.lastCable=now;let b=null;try{b=await req(ROUTES.c58f,'D854')}catch(e){}if(b)log('Cable code 22D854: '+hex(b))}
   if(now-T.lastBat>60000){T.lastBat=now;const s=ok(await R.soh(),50,110);if(s!=null){$('bSoh').textContent=s.toFixed(1)+'%';$('bCap').textContent=(kwhNew()*s/100).toFixed(1)+' of '+kwhNew()+' kWh';tone($('bSoh'),s>=80?'c-ok':'c-amb');rec('soh',s);$('soh').value=s.toFixed(1);save()}}
   const k=ok(await R.kwh(),0,kwhNew()*1.1);$('bKwh').textContent=k!=null?k.toFixed(1)+' kWh':'–';
   if(VEH==='vivaro'&&k!=null&&now-(T.connAt||0)>60000&&now-(T.lastOut||0)>60000){T.lastOut=now;await outOdo()}
@@ -1635,7 +1942,7 @@ async function outOdo(){
   let b=null;try{b=await req(ROUTES.v6a2,'D414')}catch(e){}const o=b&&b.length>=2?dec(b,{len:16,sign:true}):null;
   if(o!=null&&o>-40&&o<60){live.out=o;$('bOut').textContent=o+' °C';tone($('bOut'),tcol(o));rec('out',o)}
   let d=null;try{d=await bms('D49C')}catch(e){}const km=d&&d.length>=4?dec(d,{len:32,div:1024}):null;
-  if(km!=null&&km>0&&km<2e6){live.odo=km*0.621371;$('bOdo').textContent=Math.round(live.odo).toLocaleString('en-GB')+' mi'}
+  if(km!=null&&km>0&&km<2e6){live.odo=km*0.621371;$('bOdo').textContent=Math.round(live.odo).toLocaleString('en-GB')+' mi';odoDay(live.odo)}
 }
 /* records: highs and lows with date and what the vehicle was doing, plus a daily summary for a year */
 const RECKEY=VK('chargetide-records'),DAYKEY=VK('chargetide-days');
@@ -1678,13 +1985,17 @@ $('pcAdd').addEventListener('click',()=>{
 });
 
 /* ---------- export and import ---------- */
+// keys never go into a shared file
+function noKeys(v){try{const o=JSON.parse(v);if(o&&typeof o==='object'&&'abrpTok' in o){delete o.abrpTok;return JSON.stringify(o)}}catch(e){}return v}
+function exportData(){save();pollFlush();return {app:'ChargeTide',version:VER,saved:new Date().toISOString(),settings:JSON.parse(noKeys(localStorage.getItem(KEY)||'{}')),all:Object.fromEntries(Object.keys(localStorage).filter(k=>/^(chargetide|granny-two)/.test(k)&&!['chargetide-log',OKEY,ODKEY].includes(k)).map(k=>[k,/^granny-two/.test(k)?noKeys(localStorage.getItem(k)):localStorage.getItem(k)])),bms:localStorage.getItem(VK('chargetide-bms')),log:logLines}}
 $('expBtn').addEventListener('click',async()=>{
-  save();const data={app:'ChargeTide',version:VER,saved:new Date().toISOString(),settings:JSON.parse(localStorage.getItem(KEY)||'{}'),all:Object.fromEntries(Object.keys(localStorage).filter(k=>/^(chargetide|granny-two)/.test(k)&&k!=='chargetide-log').map(k=>[k,localStorage.getItem(k)])),bms:localStorage.getItem(VK('chargetide-bms')),log:logLines};
-  const text=JSON.stringify(data,null,1),name='ChargeTide-data-'+new Date().toISOString().slice(0,10)+'.json';
+  const text=priv(JSON.stringify(exportData(),null,1)),name='ChargeTide-data-'+new Date().toISOString().slice(0,10)+'.json';
   try{const f=new File([text],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ChargeTide data'});$('dataSub').textContent='Shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('dataSub').textContent='Saved as '+name+' in your downloads.'}catch(e){$('dataSub').textContent='This browser blocked the export.'}
 });
-function importText(t){try{const d=JSON.parse(t);if(d.app!=='ChargeTide'||!d.settings)throw 0;if(d.all)for(const [k,v] of Object.entries(d.all))localStorage.setItem(k,v);localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem(VK('chargetide-bms'),d.bms);$('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600)}catch(e){$('dataSub').textContent='That text is not a ChargeTide export. Paste the whole export, starting with { and ending with }.'}}
+function importData(d){if(d.app!=='ChargeTide'||!d.settings)throw 0;const tok=$('abrpTok').value;
+  if(d.all)for(const [k,v] of Object.entries(d.all))if(/^(chargetide|granny-two)/.test(k)&&k!==OKEY)localStorage.setItem(k,v);if(!d.settings.abrpTok)d.settings.abrpTok=tok;localStorage.setItem(KEY,JSON.stringify(d.settings))}
+function importText(t){try{const d=JSON.parse(t);importData(d);if(d.bms)localStorage.setItem(VK('chargetide-bms'),d.bms);$('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600)}catch(e){$('dataSub').textContent='That text is not a ChargeTide export. Paste the whole export, starting with { and ending with }.'}}
 $('csvBtn').addEventListener('click',async()=>{
   const q=v=>v==null?'':(/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v));
   const dt=t=>{const d=new Date(t);return dayKey(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -1700,8 +2011,7 @@ $('csvBtn').addEventListener('click',async()=>{
 $('impPaste').addEventListener('click',()=>importText($('impText').value.trim()));
 $('impFile').addEventListener('change',async()=>{
   const f=$('impFile').files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!=='ChargeTide'||!d.settings)throw 0;
-    if(d.all)for(const [k,v] of Object.entries(d.all))localStorage.setItem(k,v);localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.bms)localStorage.setItem(VK('chargetide-bms'),d.bms);
+  try{const d=JSON.parse(await f.text());importData(d);if(d.bms)localStorage.setItem(VK('chargetide-bms'),d.bms);
     $('dataSub').textContent='Imported. Reloading...';setTimeout(()=>location.reload(),600);
   }catch(e){$('dataSub').textContent='That file is not a ChargeTide export.'}
 });
@@ -1710,7 +2020,7 @@ try{if(localStorage.getItem('ct-test'))window.CT_dbg={endCharge,sleepPark,T,live
 /* ---------- start ---------- */
 if(!EV){$('lbTrMpk').textContent='mpg';$('navBat').setAttribute('aria-label','Engine');PGN.battery='Engine';$('batH').textContent='Engine';$('lbSoc').textContent='Fuel';$('lbDir').textContent='Fuel use';$('batNo').querySelector('h2').textContent='Engine';$('batNo').querySelector('p').textContent='Connect your dongle in Settings (the three dots, top right) to see live engine data.'}
 if(VEH!=='vivaro'){$('readCells').classList.add('hide');$('readSoh').classList.add('hide')}
-if(!EV&&S.tab==='charge')S.tab='drive';
+if(!EV&&(S.tab==='charge'||S.tab==='money'))S.tab='drive';
 if(VEH!=='vivaro'){$('unconf').textContent='These readings have not been confirmed on a real '+VP.name+' yet.';$('unconf').classList.remove('hide')}
 dimShow();dimPlace();if(EV)ecoTile();
 showTab('drive');all();setStat();showFaults();showTrip();fillHave();showCharges();show12Log();showEff();
