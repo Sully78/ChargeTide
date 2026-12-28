@@ -130,6 +130,23 @@
     })();
   };
 
+  /* the charge timer: held by Android, so it goes off with the app closed */
+  const TMID = 90;
+  window.CT_timer = {
+    async set(at, title, body) {
+      let shown = true, exact = true;
+      try { let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions(); shown = p.display === 'granted'; } catch (e) {}
+      try { exact = (await LN.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) {}
+      try { await LN.createChannel({ id: 'charge', name: 'Charge timer', description: '5 minutes before the estimated end of a charge', importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+      try { await LN.cancel({ notifications: [{ id: TMID }] }); } catch (e) {}
+      await LN.schedule({ notifications: [{ id: TMID, title, body, channelId: 'charge', smallIcon: 'ic_stat_chargetide', schedule: { at: new Date(at), allowWhileIdle: true } }] });
+      return { shown, exact };
+    },
+    cancel() { LN.cancel({ notifications: [{ id: TMID }] }).catch(() => {}); },
+    async exact() { try { return (await LN.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) { return true; } },
+    allow() { return LN.changeExactNotificationSetting().catch(() => {}); }
+  };
+
   /* Android Auto: pass the live figures to the car screen */
   window.CT_car = {
     // the phone's own timer drives reading every 2 seconds, so it keeps pace with the screen off
