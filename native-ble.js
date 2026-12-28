@@ -134,8 +134,18 @@
     tick(on, slow) { try { CAR.tick({ on: !!on, slow: !!slow }).catch(() => {}); } catch (e) {} },
     keepScreen(on) { try { CAR.keepScreen({ on: !!on }).catch(() => {}); } catch (e) {} },
     // a log file the user picks once, such as one in OneDrive
-    pickLog() { return CAR.pickLog(); },
-    openLog() { return CAR.openLog(); },
+    pickLog(which) { return CAR.pickLog({ which: which || 'log' }); },
+    openLog(which) { return CAR.openLog({ which: which || 'log' }); },
+    // trips in cars with no dongle, and the trips file two phones can share
+    paired: async () => ((await CAR.paired({})) || {}).list || [],
+    cars(list) { try { CAR.cars({ cars: JSON.stringify(list || []) }).catch(() => {}); } catch (e) {} },
+    drives: async () => JSON.parse(((await CAR.drives({})) || {}).data || '{}'),
+    drivesSaved: ids => CAR.drivesSaved({ ids: JSON.stringify(ids) }),
+    location: async ask => ((await (ask ? CAR.askLocation({}) : CAR.location({}))) || {}).state || 'none',
+    tripsFile: async () => ((await CAR.logFile({ which: 'trips' })) || {}).name || '',
+    readTrips: async () => ((await CAR.readTrips({})) || {}).text || '',
+    writeTrips: text => CAR.writeLog({ which: 'trips', text }),
+    forgetTrips: () => CAR.forgetTrips({}),
     // the van's own Bluetooth names, so the phone can wake the app for the van only, even when locked
     vanBt(names) { try { CAR.vanBt({ names: (names || []).join('\n') }).catch(() => {}); } catch (e) {} },
     logFile() { return CAR.logFile(); },
