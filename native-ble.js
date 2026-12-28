@@ -9,7 +9,7 @@
   const reg = (window.capacitorExports && window.capacitorExports.registerPlugin) || C.registerPlugin;
   if (!reg) { window.CT_btErr = 'Capacitor core missing'; return; }
   const BLE = reg('BluetoothLe');
-  const FG = reg('ForegroundService');
+  const CAR = reg('CarData');
   let ready = false;
   async function init() {
     if (!ready) { await BLE.initialize({ androidNeverForLocation: false }); ready = true; }
@@ -17,47 +17,16 @@
   const full = u => typeof u === 'number'
     ? '0000' + u.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb'
     : String(u).toLowerCase();
-  const toView = h => {
-    h = String(h || '').replace(/[^0-9a-f]/gi, '');
-    const b = new Uint8Array(h.length >> 1);
-    for (let i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16);
-    return new DataView(b.buffer);
+  // the dongle link itself belongs to the app's one background reader. The page only asks it for things,
+  // so nothing else in the app can ever talk to the dongle at the same time
+  let latest = null, lastGone = 0;
+  const gone = () => {
+    const d = latest, n = Date.now();
+    if (!d || n - lastGone < 1500) return;
+    lastGone = n; d.gatt.connected = false;
+    (d._ev.gattserverdisconnected || []).forEach(f => f({ target: d }));
   };
-  const toHex = d => Array.from(d instanceof Uint8Array ? d : new Uint8Array(d.buffer || d), x => x.toString(16).padStart(2, '0')).join('');
-
-  function makeChar(deviceId, service, c) {
-    const uuid = full(c.uuid), handlers = [];
-    const ch = {
-      uuid, properties: c.properties || {}, value: null,
-      addEventListener(t, f) { if (t === 'characteristicvaluechanged') handlers.push(f); },
-      async startNotifications() {
-        await BLE.addListener('notification|' + deviceId + '|' + service + '|' + uuid, e => {
-          ch.value = toView(e && e.value);
-          handlers.forEach(f => f({ target: ch }));
-        });
-        await BLE.startNotifications({ deviceId, service, characteristic: uuid });
-      },
-      writeValue: d => BLE.write({ deviceId, service, characteristic: uuid, value: toHex(d) }),
-      writeValueWithoutResponse: d => BLE.writeWithoutResponse({ deviceId, service, characteristic: uuid, value: toHex(d) })
-    };
-    return ch;
-  }
-
-  // one disconnect listener per dongle for the whole app, however many times it reconnects;
-  // a loss is passed only to the newest connection, and only once
-  const latest = {}, listening = {};
-  async function listenOnce(deviceId) {
-    if (listening[deviceId]) return;
-    listening[deviceId] = true;
-    let lastAt = 0;
-    await BLE.addListener('disconnected|' + deviceId, () => {
-      const d = latest[deviceId], n = Date.now();
-      if (!d || n - lastAt < 1500) return;
-      lastAt = n;
-      d.gatt.connected = false;
-      (d._ev.gattserverdisconnected || []).forEach(f => f({ target: d }));
-    });
-  }
+  try { const l = CAR.addListener('linkGone', gone); if (l && l.catch) l.catch(() => {}); } catch (e) {}
   function makeDevice(deviceId, name) {
     const ev = {};
     const dev = {
@@ -67,25 +36,26 @@
         connected: false,
         async connect() {
           await init();
-          latest[deviceId] = dev;
-          await listenOnce(deviceId);
-          await BLE.connect({ deviceId, timeout: 15000 });
+          latest = dev;
+          const r = await CAR.linkConnect({ addr: deviceId });
           dev.gatt.connected = true;
           return {
             async getPrimaryServices() {
-              const r = await BLE.getServices({ deviceId });
-              return (r.services || []).map(s => {
-                const su = full(s.uuid);
-                return { uuid: su, async getCharacteristics() { return (s.characteristics || []).map(c => makeChar(deviceId, su, c)); } };
-              });
+              return ((r && r.services) || []).map(s => ({ uuid: full(s.uuid), async getCharacteristics() { return (s.characteristics || []).map(c => ({ uuid: full(c.uuid), properties: c.properties || {} })); } }));
             }
           };
         },
-        disconnect() { BLE.disconnect({ deviceId }).catch(() => {}); }
+        disconnect() { CAR.linkClose({}).catch(() => {}); }
       }
     };
     return dev;
   }
+  window.CT_link = {
+    open: (svc, notify, write, reply) => CAR.linkOpen({ svc, notify, write, reply: !!reply }),
+    cmd: (c, ms, sync) => CAR.linkCmd({ c, ms, sync: !!sync }),
+    mode(mode, cfg) { try { CAR.linkMode({ mode, ...(cfg ? { cfg: JSON.stringify(cfg) } : {}) }).catch(() => {}); } catch (e) {} },
+    async take() { const r = await CAR.linkTake({}); return JSON.parse((r && r.data) || '{}'); }
+  };
 
   const nativeBt = {
     async requestDevice(o) {
@@ -114,25 +84,15 @@
   try { Object.defineProperty(navigator, 'bluetooth', { value: nativeBt, configurable: true, writable: true }); }
   catch (e) { window.CT_btErr = String(e); }
 
-  /* background reading: a small notification keeps the app running */
-  let fgOn = false, stopHandler = null;
-  FG.addListener('notificationTapped', () => { FG.moveToForeground().catch(() => {}); }).catch(() => {});
-  FG.addListener('buttonClicked', () => { if (stopHandler) stopHandler(); }).catch(() => {});
+  /* background reading: the app's own background service, with a small notification */
   window.CT_bg = {
-    onStop(f) { stopHandler = f; },
     async start() {
-      if (fgOn) return '';
-      try { const p = await FG.checkPermissions(); if (p.display !== 'granted') await FG.requestPermissions(); } catch (e) {}
-      try {
-        await FG.startForegroundService({
-          id: 1, title: 'ChargeTide', body: 'Reading your van', smallIcon: 'ic_stat_chargetide',
-          serviceType: 8, silent: true, buttons: [{ id: 1, title: 'Stop' }]
-        });
-        fgOn = true; return '';
-      } catch (e) { return 'Could not start background reading: ' + (e && e.message || e); }
+      try { const p = await reg('LocalNotifications').checkPermissions(); if (p.display !== 'granted') await reg('LocalNotifications').requestPermissions(); } catch (e) {}
+      try { const r = await CAR.serviceStart({ body: 'Reading your vehicle' }); return (r && r.err) || ''; }
+      catch (e) { return 'Could not start background reading: ' + (e && e.message || e); }
     },
-    async update(body) { if (fgOn) FG.updateForegroundService({ id: 1, title: 'ChargeTide', body, smallIcon: 'ic_stat_chargetide', silent: true, buttons: [{ id: 1, title: 'Stop' }] }).catch(() => {}); },
-    async stop() { fgOn = false; FG.stopForegroundService().catch(() => {}); }
+    async update(body) { CAR.serviceText({ body: String(body) }).catch(() => {}); },
+    async stop() { CAR.serviceStop({}).catch(() => {}); }
   };
 
   /* GPS: use the phone's own location service, which keeps working with the screen off */
@@ -168,15 +128,11 @@
   };
 
   /* Android Auto: pass the live figures to the car screen */
-  const CAR = reg('CarData');
   window.CT_car = {
     // the phone's own timer drives reading every 2 seconds, so it keeps pace with the screen off
     // slow: every 30 seconds and lets the phone sleep, used while the vehicle is off
     tick(on, slow) { try { CAR.tick({ on: !!on, slow: !!slow }).catch(() => {}); } catch (e) {} },
     keepScreen(on) { try { CAR.keepScreen({ on: !!on }).catch(() => {}); } catch (e) {} },
-    // the phone's own recorder: reads the dongle while the page is frozen
-    rec(on, addr, svc, chr, hdr, cra) { try { CAR.rec({ on: !!on, addr, svc, chr, hdr, cra }).catch(() => {}); } catch (e) {} },
-    async take() { const r = await CAR.recTake(); return JSON.parse((r && r.data) || '{}'); },
     // a log file the user picks once, such as one in OneDrive
     pickLog() { return CAR.pickLog(); },
     openLog() { return CAR.openLog(); },
@@ -187,7 +143,7 @@
     status(cls, text) { try { CAR.status({ cls: String(cls || ''), text: String(text || '') }).catch(() => {}); } catch (e) {} },
     data(d) {
       const kw = d.kw;
-      const power = kw == null ? '–' : kw < -0.5 ? ((d.spd || 0) > 3 ? 'Regen ' : 'Charging ') + Math.abs(kw).toFixed(1) + ' kW' : kw > 0.5 ? 'Using ' + kw.toFixed(1) + ' kW' : 'Idle';
+      const power = kw == null ? '–' : kw < -0.5 ? (d.chg ? 'Charging ' : 'Regen ') + Math.abs(kw).toFixed(1) + ' kW' : kw > 0.5 ? 'Using ' + kw.toFixed(1) + ' kW' : 'Idle';
       try { CAR.data({
         soc: d.soc == null ? '–' : d.soc.toFixed(0) + '%',
         miles: d.miles == null ? '–' : d.miles + ' miles',
