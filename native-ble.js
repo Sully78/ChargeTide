@@ -56,6 +56,7 @@
     cmd: (c, ms, sync, h) => CAR.linkCmd({ c, ms, sync: !!sync, h: h || '' }),
     settings(cfg) { try { CAR.linkSettings({ cfg: JSON.stringify(cfg) }).catch(() => {}); } catch (e) {} },
     touch() { try { CAR.linkSettings({ touch: true }).catch(() => {}); } catch (e) {} },
+    gps(on) { try { CAR.linkSettings({ gps: !!on }).catch(() => {}); } catch (e) {} },
     mode(mode, cfg) { try { CAR.linkMode({ mode, ...(cfg ? { cfg: JSON.stringify(cfg) } : {}) }).catch(() => {}); } catch (e) {} },
     async take() { const r = await CAR.linkTake({}); return JSON.parse((r && r.data) || '{}'); }
   };
