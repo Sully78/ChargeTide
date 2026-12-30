@@ -88,7 +88,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.14.0</p>
+<p class="note" style="margin:0" id="verLine">Version 1.15.0</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -105,7 +105,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
 .chg button{margin:0;min-height:60px;background:var(--bg);color:var(--teal);border:2px solid var(--teal);font-size:17px;line-height:1.2}
 .chg button[aria-pressed=true]{background:var(--teal);color:#fff}
 .chg small{display:block;font-weight:400;font-size:14px}
-.tmBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tmCard{position:fixed;left:12px;right:12px;bottom:114px;z-index:40;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008;transition:transform .2s;touch-action:none}#tmCard b{font-size:20px}
+.tmBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}#t-setup>section>h2:first-child{cursor:pointer;position:relative;padding-right:30px}#t-setup>section>h2:first-child::after{content:'\25BE';position:absolute;right:4px;top:0;color:var(--teal)}#t-setup>section.shut>h2:first-child::after{content:'\25B8'}#t-setup>section.shut>h2:first-child{margin-bottom:0}#t-setup>section.shut>:not(h2:first-child){display:none!important}#whoCard,#pairCam,#pairBig{position:fixed;left:12px;right:12px;bottom:114px;z-index:70;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008}#pairCam,#pairBig{top:12px;bottom:12px;overflow:auto}#pairCam video{width:100%;border-radius:10px;background:#000}#pairQr{background:#fff;padding:12px;border-radius:12px;margin-top:10px}#pairQr svg,#pairQr img{width:100%;height:auto;display:block}#tmCard{position:fixed;left:12px;right:12px;bottom:114px;z-index:40;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008;transition:transform .2s;touch-action:none}#tmCard b{font-size:20px}
 .pop{border:3px solid var(--teal);border-radius:14px;padding:4px 16px 16px;margin-top:14px}
 </style>
 <div id="t-charge">
@@ -517,6 +517,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
     <ul class="chk src">
       <li><b>Your trips, charges, records and settings</b>Kept in the app's own storage. Android's cloud backup is turned off for ChargeTide, so they are not copied to Google.</li>
       <li><b>Your location</b>Used for speed, distance and climb, and with ChargeTide closed while it reads the van, if you allow location all the time. If you choose a car without a dongle in Settings, it is also used while this phone is joined to that car's Bluetooth, with ChargeTide closed if you allow it. Those positions measure the miles and are not kept. Places are kept only for charges, so a public charger's last price can be filled in next time.</li>
+      <li><b>Set up another phone</b>The set-up code only shows on your screen for 2 minutes and is read by the other phone's camera. It is never sent over the internet. It holds the dongle, the vehicle's settings, the van's Bluetooth name, the hidden driver tags, your ABRP token and, only if you tick it, the Octopus key. The camera is used only while the scan screen is open.</li>
       <li><b>Your full vehicle ID (VIN)</b>Used to tell which vehicle this is. Logs and shared files show only the first three and last six characters.</li>
       <li><b>Your keys</b>The ABRP token and Octopus key are left out of logs, exports and shared files. In the Android app the ABRP token is kept in two places on this phone: with your settings, and with the part that reads the van when ChargeTide is closed. Deleting it removes both.</li>
       <li><b>Reading with ChargeTide closed</b>In the Android app, when this phone joins the van's Bluetooth, ChargeTide starts reading by itself and shows a notification with a Stop button. It keeps the dongle's address, the van's battery settings and any unread readings on this phone until the app collects them. Tap Stop, or Disconnect dongle, and it does not start again until you connect.</li>
@@ -566,7 +567,16 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
     <h2>Drivers</h2>
     <label for="nmMe">Who uses this phone</label><input id="nmMe" type="text" autocomplete="off" maxlength="20">
     <label for="nmOther">The other driver</label><input id="nmOther" type="text" autocomplete="off" maxlength="20">
-    <p class="note" style="margin-top:8px">Each trip goes to whoever was last marked as driving that vehicle on this phone, starting with this phone's user. One tap changes it.</p>
+    <p class="note" style="margin-top:8px">Each trip goes to whoever was last marked as driving that vehicle on this phone, starting with this phone's user. One tap changes it. Each phone keeps its own names: the two phones match the same person by a hidden tag, not by the name typed.</p>
+  </section>
+
+  <section>
+    <h2>Set up another phone</h2>
+    <p class="note">Copies this phone's set-up to the other driver's phone: the dongle, the vehicle and its settings and learned charge rates, the van's Bluetooth name, the hidden driver tags and your ABRP token, plus the Octopus key if you tick it. Names are not copied: each phone keeps its own. The code is never sent over the internet. It only shows on this screen and goes after 2 minutes, so only show it to the other driver's phone.</p>
+    <label style="display:flex;align-items:center;gap:8px"><input id="pairOct" type="checkbox" style="width:auto;min-height:0">Include the Octopus key</label>
+    <button id="pairShow" type="button" class="ghost">Show the code</button>
+    <button id="pairScan" type="button" class="ghost">Scan from the other phone</button>
+    <p class="sub" id="pairSub" style="margin-top:10px"></p>
   </section>
 
   <section class="hide" id="carBox">
@@ -634,11 +644,15 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
       <button id="logShare" type="button" class="small ghost">Share log</button>
       <button id="logCopy" type="button" class="small ghost">Copy log</button>
       <button id="logClear" type="button" class="small ghost">Clear log</button>
-      <div class="hide" id="logFileBox"><button id="logFile" type="button" class="small ghost">New log file</button>
-      <button id="logOpen" type="button" class="small ghost">Use an existing file</button>
-      <p class="note" id="logFileLine" style="margin:6px 0 0">Not set up. Make a new log file, or pick an existing one (for OneDrive, pick an existing file). The app writes its log there every 30 minutes while reading, at the end of each drive, and once a day. You can change it at any time.</p></div>
       <pre id="log"></pre>
     </details>
+  </section>
+
+  <section class="hide" id="logSec">
+    <h2>Log file</h2>
+      <div id="logFileBox"><button id="logFile" type="button" class="small ghost">New log file</button>
+      <button id="logOpen" type="button" class="small ghost">Use an existing log file</button>
+      <p class="note" id="logFileLine" style="margin:6px 0 0">Not set up. Make a new log file, or pick an existing one (for OneDrive, pick an existing file). The app writes its log there every 30 minutes while reading, at the end of each drive, and once a day. You can change it at any time.</p></div>
   </section>
 
   <section>
@@ -741,6 +755,9 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
 </div>
 
 </main>
+<div id="whoCard" class="hide" role="dialog" aria-labelledby="whoQ"><b id="whoQ">Who uses this phone?</b><p class="sub">The name goes on this phone's trips and log file. The other phone can call you something else.</p><input id="whoIn" type="text" maxlength="20" autocomplete="off"><div class="tmBtns" style="margin-top:10px"><button type="button" id="whoOk">Save</button><button type="button" id="whoNo" class="ghost">Cancel</button></div></div>
+<div id="pairBig" class="hide" role="dialog" aria-labelledby="pairBigQ"><b id="pairBigQ">Show this to the other phone's camera</b><div id="pairQr"></div><p class="sub" id="pairBigSub"></p><button type="button" id="pairHide" class="ghost">Close the code</button></div>
+<div id="pairCam" class="hide" role="dialog" aria-labelledby="pairCamQ"><b id="pairCamQ">Point the camera at the code on the other phone</b><video id="pairVid" playsinline muted></video><p class="sub" id="pairCamSub">The camera is only used here, while this screen is open. Nothing is recorded.</p><button type="button" id="pairStop" class="ghost">Cancel</button></div>
 <div id="tmCard" class="hide" role="dialog" aria-labelledby="tmQ"><b id="tmQ">Would you like a timer for this charge?</b><p class="sub" id="tmTxt"></p><div class="tmBtns"><button type="button" id="tmY">Yes</button><button type="button" id="tmN" class="ghost">No</button></div></div>
 <div id="dimOv" aria-hidden="true"></div>
 <button type="button" id="dimBtn" aria-label="Screen dimmer" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M4.9 19.1l1.9-1.9M17.2 6.8l1.9-1.9"/></svg></button>
@@ -765,7 +782,7 @@ const VK=k=>VEH==='vivaro'?k:k+'@'+VEH; // each vehicle keeps its own data
 {const hideIce=()=>{if(!EV)['tlKwh'].forEach(i=>{const e=document.getElementById(i);if(e)e.classList.add('hide')})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hideIce);else hideIce()}
 const VKof=(v,k)=>v==='vivaro'?k:k+'@'+v,getJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}},setJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){log('This phone has no room left to save '+k.replace('chargetide-','').split('@')[0]);return false}};
 let phoneId='';try{phoneId=localStorage.getItem('chargetide-phone')||'';if(!phoneId){phoneId=Math.random().toString(36).slice(2,8);localStorage.setItem('chargetide-phone',phoneId)}}catch(e){}
-const NAMES=getJ('chargetide-names',{me:'',other:''}),LASTBY=getJ('chargetide-lastby',{}),GONE=new Set(getJ('chargetide-gone',[]));
+const NAMES=getJ('chargetide-names',{me:'',other:''}),PIDS=(()=>{let p=getJ('chargetide-pids',null);if(!p||!p.me||!p.other){const r=()=>Math.random().toString(36).slice(2,10);p={me:r(),other:r()};setJ('chargetide-pids',p)}return p})(),LASTBY=getJ('chargetide-lastby',{}),GONE=new Set(getJ('chargetide-gone',[]));
 const dt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const SHORT={vivaro:'Van',qashqai:'Qashqai',ioniq5:'Ioniq 5',other:'Other car'},THEIRS=v=>v==='ioniq5'; // someone else's car: only this phone's trips, never shared
 const driverFor=v=>LASTBY[v]||NAMES.me||'';
@@ -1049,7 +1066,7 @@ function logReply(cmd,r){const raw='> '+cmd+'  < '+(r==null?'(no reply)':r.repla
   const q=pq;pq=[];pushLine(q[0].t,'> poll '+q.map(x=>x.v).join(' '));showLog();if(!logT)logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 function log(s){s=priv(s);pollFlush();const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}pushLine(Date.now(),s);showLog();if(logT)return;logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 showLog();
-const VER='1.14.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.15.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
 const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log'+(NAMES.me?', '+NAMES.me+'\'s phone':'')+'\nThe log holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the name of the vehicle\'s own Bluetooth. It never holds your location, your keys or your full VIN.\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1062,8 +1079,8 @@ function lfLine(){try{CT_car.logFile().then(r=>{const n=r&&r.name;const at=+loca
 function logToFile(){try{if(!window.CT_car||!CT_car.writeLog)return;localStorage.setItem(LFKEY+'-try',String(Date.now()));
   CT_car.writeLog(logText()).then(()=>{localStorage.setItem(LFKEY,String(Date.now()));lfLine()}).catch(e=>{const m=String(e&&e.message||e);if(m!=='none')log('Log file: could not save it ('+m+'). Pick the file again in Settings.')})}catch(e){}}
 function logFileDue(){const t=+localStorage.getItem(LFKEY+'-try')||0;if(Date.now()-t>(connected&&!parked?1800000:86400000)){logSave();logToFile()}}
-if(window.CT_car&&CT_car.pickLog){$('logFileBox').classList.remove('hide');lfLine();
-  const setLF=r=>{log('Log file set: '+((r&&r.name)||'chosen file'));logToFile()};
+if(window.CT_car&&CT_car.pickLog){$('logSec').classList.remove('hide');lfLine();
+  const setLF=r=>{log('Log file set: '+((r&&r.name)||'chosen file'));logToFile();const n=r&&r.name||'';if(n&&NAMES.me&&!n.toLowerCase().includes(NAMES.me.toLowerCase())){const m='This log file\'s name does not have '+NAMES.me+' in it. If it is the other phone\'s log, pick Log '+NAMES.me+'.txt instead, or the two phones will write over each other.';log(m);setTimeout(()=>{$('logFileLine').textContent=m},1500)}};
   $('logFile').addEventListener('click',()=>{CT_car.pickLog('log',NAMES.me).then(setLF).catch(()=>{})});
   $('logOpen').addEventListener('click',()=>{CT_car.openLog().then(setLF).catch(()=>{})})}
 function selectLog(){const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
@@ -1991,25 +2008,29 @@ function showEff(){
   $('tripList').innerHTML=TRIPS.length?TRIPS.slice(-15).reverse().map(t=>'<li><span>'+tripWhen(t)+'<br><small>'+t.mi.toFixed(1)+' miles, '+tripMin(t)+(t.ns?'<br>Drives ChargeTide did not see: miles from the van\'s odometer, an estimate'+(t.kx?', kWh not known as it was also charged':t.ue?', kWh worked out from the battery %':', kWh not known'):(t.om?'<br>'+t.om.toFixed(1)+' miles from the van\'s odometer, as GPS was missing':'')+(t.ue?'<br>kWh worked out from the battery %':''))+'</small></span><b>'+mpkTxt(t.mi,tripE(t))+'<br><button type="button" class="small ghost" data-ti="'+TRIPS.indexOf(t)+'">'+(t.grm?'GRm':'Personal')+'</button> <button type="button" class="small ghost" data-tb="'+TRIPS.indexOf(t)+'">'+esc(t.by||'Who drove?')+'</button></b></li>').join(''):'<li><span>No finished trips yet</span><b></b></li>';
 }
 /* ---------- drivers, cars without a dongle, reports, and sharing between two phones ---------- */
+// each person has a hidden tag, the same on both phones once set up from the other phone; each phone shows its own name for it
+const biOf=nm=>nm&&nm===NAMES.me?PIDS.me:nm&&nm===NAMES.other?PIDS.other:undefined,nmOf=b=>b===PIDS.me?NAMES.me:b===PIDS.other?NAMES.other:null;
+function byFix(L){for(const x of L||[]){if(x.bi){const nm=nmOf(x.bi);if(nm&&x.by!==nm)x.by=nm}else if(x.by){const b=biOf(x.by);if(b)x.bi=b}}return L}
 function nextDriver(t,v){const L=[NAMES.me,NAMES.other].filter(Boolean);if(!L.length){showTab('setup');$('nmMe').focus();return false}
-  t.by=L[(L.indexOf(t.by)+1)%L.length];t.bm=true;t.u=Date.now();LASTBY[v]=t.by;setJ('chargetide-lastby',LASTBY);return true}
+  t.by=L[(L.indexOf(t.by)+1)%L.length];t.bi=biOf(t.by);t.bm=true;t.u=Date.now();LASTBY[v]=t.by;setJ('chargetide-lastby',LASTBY);return true}
 $('trBy').addEventListener('click',()=>{const x={by:TR.by||driverFor(VEH)};if(nextDriver(x,VEH)){TR.by=x.by;saveTrip();showTrip()}});
-for(const [i,k] of [['nmMe','me'],['nmOther','other']]){$(i).value=NAMES[k];$(i).addEventListener('change',()=>{const old=NAMES[k];NAMES[k]=$(i).value.trim();$(i).value=NAMES[k];setJ('chargetide-names',NAMES);if(old)for(const v in LASTBY)if(LASTBY[v]===old)LASTBY[v]=NAMES[k];setJ('chargetide-lastby',LASTBY);showTrip();showEff()})}
+for(const [i,k] of [['nmMe','me'],['nmOther','other']]){$(i).value=NAMES[k];$(i).addEventListener('change',()=>{const old=NAMES[k];NAMES[k]=$(i).value.trim();$(i).value=NAMES[k];setJ('chargetide-names',NAMES);if(old)for(const v in LASTBY)if(LASTBY[v]===old)LASTBY[v]=NAMES[k];setJ('chargetide-lastby',LASTBY);for(const v of Object.keys(PROF)){const L=tripsOf(v);byFix(L);putTrips(v,L)}showTrip();showEff()})}
 // each vehicle's lists, whichever vehicle is showing now
 const tripsOf=v=>v===VEH?TRIPS:getJ(VKof(v,'chargetide-trips'),[]),putTrips=(v,L)=>{L.sort((a,b)=>a.start-b.start);while(L.length>3000)L.shift();if(v===VEH){if(L!==TRIPS)TRIPS.splice(0,TRIPS.length,...L);saveEff()}else setJ(VKof(v,'chargetide-trips'),L)};
 const chOf=v=>v===VEH?CHARGES:getJ(VKof(v,'chargetide-charges'),[]),putCh=(v,L)=>{L.sort((a,b)=>a.end-b.end);if(v===VEH){if(L!==CHARGES)CHARGES.splice(0,CHARGES.length,...L);saveCh()}else setJ(VKof(v,'chargetide-charges'),L)};
 const fuOf=v=>getJ(VKof(v,'chargetide-fuel'),[]),putFu=(v,L)=>setJ(VKof(v,'chargetide-fuel'),L.sort((a,b)=>a.t-b.t));
 const setOf=v=>({...(PROF[v].set||{}),...getJ(VKof(v,'granny-two-v2'),{})});
+if(!localStorage.getItem('chargetide-fix1150')){let n=0;for(const v of Object.keys(PROF)){const L=tripsOf(v);for(const x of L)if(!x.bi&&biOf(x.by)){x.bi=biOf(x.by);n++}if(n)putTrips(v,L)}try{localStorage.setItem('chargetide-fix1150','1')}catch(e){}if(n)setTimeout(()=>log('Driver tags added to '+n+' saved trip'+(n>1?'s':'')+', from the names on this phone'),3000)}
 const tag=(L,p)=>{for(const x of L)if(!x.id){x.id=p+(x.start||x.t).toString(36)+phoneId;x.u=x.u||1;x.ph=x.ph||phoneId}return L};
 // trips the phone recorded by itself in a car with no dongle
 let drBusy=false,drAt=0;async function getDrives(){if(drBusy||!window.CT_car||!CT_car.drives)return;drBusy=true;drAt=Date.now();
   try{const o=await CT_car.drives(),ids=[];for(const m of o.notes||[])log(m);
-    for(const d of o.trips||[]){if(!PROF[d.veh]){ids.push(d.id);continue}const L=tripsOf(d.veh);if(!L.some(t=>t.id===d.id)){L.push({...d,mi:d.mi||0,used:0,regen:0,fuel:0,grm:false,by:driverFor(d.veh),bm:false,u:Date.now(),ph:phoneId});putTrips(d.veh,L);log(SHORT[d.veh]+' trip by GPS: '+(d.nogps?'miles not known, as the phone gave no location':d.mi.toFixed(1)+' miles')+', '+hhmm(d.start)+' to '+hhmm(d.end))}ids.push(d.id)}
+    for(const d of o.trips||[]){if(!PROF[d.veh]){ids.push(d.id);continue}const L=tripsOf(d.veh);if(!L.some(t=>t.id===d.id)){L.push({...d,mi:d.mi||0,used:0,regen:0,fuel:0,grm:false,by:driverFor(d.veh),bi:biOf(driverFor(d.veh)),bm:false,u:Date.now(),ph:phoneId});putTrips(d.veh,L);log(SHORT[d.veh]+' trip by GPS: '+(d.nogps?'miles not known, as the phone gave no location':d.mi.toFixed(1)+' miles')+', '+hhmm(d.start)+' to '+hhmm(d.end))}ids.push(d.id)}
     if(ids.length||(o.notes||[]).length){await CT_car.drivesSaved(ids);shSoon();if(S.tab==='report')showRep()}}catch(e){log('Trips without a dongle: '+(e&&e.message||e))}finally{drBusy=false}}
 // ---- the file two phones share. Each keeps its own full copy, so nothing is lost if both write at once
 const SHV=()=>Object.keys(PROF).filter(v=>!THEIRS(v));
 function shPack(){const o={app:'ChargeTide trips',v:1,about:'Trip times, miles, energy, fuel, charges, costs and who drove. No places, no keys, no VIN, no log.',saved:Date.now(),trips:{},charges:{},fuel:{},gone:[...GONE]};
-  for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);if(T1.length)o.trips[v]=T1.map(({id,start,end,mi,used,regen,fuel,grm,by,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx})=>({id,start,end,mi:+(mi||0).toFixed(2),used:+(used||0).toFixed(3),regen:+(regen||0).toFixed(3),fuel:+(fuel||0).toFixed(3),grm,by,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx}));
+  for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);if(T1.length)o.trips[v]=T1.map(({id,start,end,mi,used,regen,fuel,grm,by,bi,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx})=>({id,start,end,mi:+(mi||0).toFixed(2),used:+(used||0).toFixed(3),regen:+(regen||0).toFixed(3),fuel:+(fuel||0).toFixed(3),grm,by,bi,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx}));
     if(C.length)o.charges[v]=C.map(({lat,lon,...c})=>c);if(F.length)o.fuel[v]=F}return o}
 function shMerge(o){let n=0;const num=x=>typeof x==='number'&&isFinite(x);for(const g of o.gone||[])if(typeof g==='string'&&!GONE.has(g)){GONE.add(g);n++}
   const join=(L,A,ok)=>{const M=new Map(L.map(x=>[x.id,x]));for(const x of Array.isArray(A)?A:[]){if(!x||typeof x.id!=='string'||GONE.has(x.id)||!ok(x))continue;const h=M.get(x.id);if(!h){L.push(x);M.set(x.id,x);n++}else if((x.u||0)>(h.u||0)){Object.assign(h,x);n++}}for(let i=L.length;i--;)if(GONE.has(L[i].id))L.splice(i,1)};
@@ -2017,8 +2038,8 @@ function shMerge(o){let n=0;const num=x=>typeof x==='number'&&isFinite(x);for(co
     join(T1,(o.trips||{})[v],x=>num(x.start)&&num(x.end)&&num(x.mi)&&num(x.used)&&num(x.regen)&&num(x.fuel));join(C,(o.charges||{})[v],x=>num(x.start)&&num(x.end)&&num(x.kwh)&&CHN[x.chg]);join(F,(o.fuel||{})[v],x=>num(x.t)&&num(x.l)&&num(x.c));
     // both phones in the same vehicle: the trip is counted once. The one with battery or fuel readings is kept, then the longer
     for(let i=T1.length;i--;)for(let j=i;j--;){const a=T1[i],b=T1[j];if(!a||!b||!a.ph||!b.ph||a.ph===b.ph)continue;const lap=Math.min(a.end,b.end)-Math.max(a.start,b.start);if(lap<=0||lap<0.5*Math.min(a.end-a.start,b.end-b.start))continue;
-      const e=x=>(x.used>0||x.fuel>0?1e6:0)+x.mi,[k,d]=e(a)>=e(b)?[a,b]:[b,a];if(d.bm&&!k.bm){k.by=d.by;k.bm=true}k.grm=k.grm||d.grm;k.u=Date.now();GONE.add(d.id);T1.splice(T1.indexOf(d),1);n++;break}
-    n+=nsFix(v,T1);
+      const e=x=>(x.used>0||x.fuel>0?1e6:0)+x.mi,[k,d]=e(a)>=e(b)?[a,b]:[b,a];if(d.bm&&!k.bm){k.by=d.by;k.bi=d.bi;k.bm=true}k.grm=k.grm||d.grm;k.u=Date.now();GONE.add(d.id);T1.splice(T1.indexOf(d),1);n++;break}
+    byFix(T1);n+=nsFix(v,T1);
     // a charge this phone could only guess at is dropped when the other phone saw it
     for(let i=C.length;i--;){const c=C[i];if(c.est&&C.some(d=>d!==c&&!d.est&&d.start>=c.start-600000&&d.end<=c.end+600000)){GONE.add(c.id);C.splice(i,1);n++}}
     putTrips(v,T1);putCh(v,C);if(F.length||fuOf(v).length)putFu(v,F)}
@@ -2098,7 +2119,7 @@ function odoSeen(o,t,soc){if(VEH!=='vivaro'||o==null||!(o>0)||!t)return;const L=
   // only between drives: at least 3 minutes without a reading, before this trip began, and more than the odometer's own whole-km steps
   if(!L||o-L.o<=1.3||t-L.t<180000||(TR.start&&TR.start<=L.t))return;notSeen(L,o,t,soc)}
 function notSeen(L,o,t,soc){const rose=L.v!=null&&soc!=null&&soc-L.v>=2,k=L.v!=null&&soc!=null&&L.v-soc>=1?(L.v-soc)/100*kwh():0,by=NAMES.other||'';
-  const n={start:t,end:t,sx:1,ns:1,fr:L.t,o0:L.o,o1:+o.toFixed(2),ot:+(o-L.o).toFixed(2),mi:+(o-L.o).toFixed(2),om:+(o-L.o).toFixed(2),used:k,regen:0,fuel:0,...(k?{ue:1}:{}),...(rose?{kx:1}:{}),grm:false,id:'n'+t.toString(36)+phoneId,by,bm:false,u:Date.now(),ph:phoneId};
+  const n={bi:biOf(NAMES.other||''),start:t,end:t,sx:1,ns:1,fr:L.t,o0:L.o,o1:+o.toFixed(2),ot:+(o-L.o).toFixed(2),mi:+(o-L.o).toFixed(2),om:+(o-L.o).toFixed(2),used:k,regen:0,fuel:0,...(k?{ue:1}:{}),...(rose?{kx:1}:{}),grm:false,id:'n'+t.toString(36)+phoneId,by,bm:false,u:Date.now(),ph:phoneId};
   TRIPS.push(n);nsFix(VEH,TRIPS);saveEff();try{showEff();showTrip()}catch(e){}shSoon();if(!TRIPS.includes(n))return;
   const m='Drives not seen by this phone: about '+n.mi.toFixed(1)+' miles by the van\'s odometer, between '+dt(L.t)+' and '+dt(t)+(k?', about '+k.toFixed(1)+' kWh from the battery % (an estimate, and more if it was also charged in between)':rose?', kWh not known, as the van was charged in between':', kWh not known')+'. Marked as '+(by||'nobody yet, as no other driver is set')+': tap the name on the trip to change it';
   log(m);addNote('Drives not seen: about '+n.mi.toFixed(1)+' miles while ChargeTide was not reading the van'+(by?', marked as '+by:'')+'. Estimated, see the Trip page.')}
@@ -2112,9 +2133,55 @@ function nsFix(v,T1){let ch=0;const now=Date.now(),kept=[];const real=T1.filter(
     if(left<=1.3){GONE.add(nd.id);T1.splice(T1.indexOf(nd),1);ch++;log('Drives not seen, '+dt(nd.fr)+' to '+dt(nd.end)+': now covered by trips the other phone recorded, so the estimate is taken out');continue}
     kept.push([a,b]);const m=+left.toFixed(2);if(Math.abs(m-nd.mi)>0.05){const f=m/(nd.ot||nd.mi||m);nd.used=+(nd.used*f).toFixed(3);nd.mi=nd.om=m;nd.u=now;ch++;log('Drives not seen, '+dt(nd.fr)+' to '+dt(nd.end)+': '+m.toFixed(1)+' miles left after the other phone\'s trips')}}
   if(ch){setJ('chargetide-gone',[...GONE]);if(v!==VEH)putTrips(v,T1)}return ch}
+/* name first: any file button asks who uses this phone if it is not set yet */
+let whoThen=null;function askWho(cb){whoThen=cb;$('whoIn').value='';$('whoCard').classList.remove('hide');setTimeout(()=>$('whoIn').focus(),50)}
+$('whoOk').addEventListener('click',()=>{const v=$('whoIn').value.trim().slice(0,20);if(!v){$('whoIn').focus();return}NAMES.me=v;$('nmMe').value=v;setJ('chargetide-names',NAMES);for(const k of Object.keys(PROF)){const L=tripsOf(k);byFix(L);putTrips(k,L)}
+  $('whoCard').classList.add('hide');log('This phone\'s user set to '+v);const f=whoThen;whoThen=null;if(f)setTimeout(f,100)});
+$('whoNo').addEventListener('click',()=>{whoThen=null;$('whoCard').classList.add('hide')});
+document.addEventListener('click',e=>{const b=e.target.closest('#logFile,#logOpen,#shNew,#shOpen');if(b&&!NAMES.me){e.preventDefault();e.stopImmediatePropagation();askWho(()=>b.click())}},true);
+/* Settings: every section starts closed; a tap on its heading opens it, and the app remembers which were left open */
+{const OPEN=new Set(getJ('chargetide-setopen',[]));document.querySelectorAll('#t-setup > section').forEach(sec=>{const h=sec.firstElementChild;if(!h||h.tagName!=='H2')return;const id=sec.id||h.textContent.trim();
+  if(!OPEN.has(id))sec.classList.add('shut');h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded',String(!sec.classList.contains('shut')));
+  const tg=()=>{const shut=sec.classList.toggle('shut');h.setAttribute('aria-expanded',String(!shut));if(shut)OPEN.delete(id);else OPEN.add(id);setJ('chargetide-setopen',[...OPEN])};
+  h.addEventListener('click',tg);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}})})}
+/* set up another phone: a code shown on this screen, read by the other phone's camera. Never sent over the internet */
+let qrLoad=null;const qrLib=()=>qrLoad||(qrLoad=new Promise((ok,no)=>{const e=document.createElement('script');e.src='qr.js';e.onload=ok;e.onerror=()=>{qrLoad=null;no(new Error('could not load'))};document.head.appendChild(e)}));
+const pairSay=m=>{$('pairSub').textContent=m};let pairT=null;
+function pairData(oct){const s=getJ(KEY,{}),set={};for(const k in s)if(!['tab','pending','tm','parkNote','plug','plugAt','have','need','ready'].includes(k))set[k]=s[k];
+  const o={app:'ChargeTide setup',v:1,exp:Date.now()+120000,veh:VEH,dev:getJ(DEVKEY,null),vanbt:VANBT,bms:localStorage.getItem('chargetide-bms')||'',set,vin:VINMAP,dm:DEVMAP,p:{me:PIDS.other,other:PIDS.me}};
+  if(oct&&okey())o.ok=okey();return o}
+$('pairShow').addEventListener('click',async()=>{try{await qrLib()}catch(e){pairSay('The code maker could not load. Try again.');return}
+  const oct=$('pairOct').checked,o=pairData(oct),q=qrcode(0,'L');q.addData(JSON.stringify(o),'Byte');q.make();const b=$('pairQr');b.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});$('pairBig').classList.remove('hide');
+  const parts=['the dongle','the vehicle and its settings','the van\'s Bluetooth name','the hidden driver tags'];if(o.set.abrpTok)parts.push('your ABRP token');if(o.ok)parts.push('the Octopus key');
+  log('Set-up code shown, for 2 minutes. It holds: '+parts.join(', ')+'. Not sent over the internet');clearInterval(pairT);
+  const tick=()=>{const left=Math.round((o.exp-Date.now())/1000);if(left<=0){pairGone();pairSay('The code has gone. Show it again if you need it.');return}$('pairBigSub').textContent='This code holds '+parts.join(', ')+'. It goes in '+left+' seconds.';pairSay('On the other phone: Settings, Set up another phone, Scan from the other phone. This code holds '+parts.join(', ')+'. It goes in '+left+' seconds.')};tick();pairT=setInterval(tick,1000)});
+const pairGone=()=>{clearInterval(pairT);$('pairQr').innerHTML='';$('pairBig').classList.add('hide')};$('pairHide').addEventListener('click',()=>{pairGone();pairSay('Code closed.')});
+let camS=null,camT=null;const camOff=()=>{clearInterval(camT);if(camS)camS.getTracks().forEach(t=>t.stop());camS=null;$('pairCam').classList.add('hide')};
+$('pairStop').addEventListener('click',camOff);
+$('pairScan').addEventListener('click',async()=>{try{await qrLib()}catch(e){pairSay('The code reader could not load. Try again.');return}
+  try{camS=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}catch(e){pairSay('The camera was not allowed, so the code cannot be read. Allow the camera for ChargeTide and try again.');return}
+  const v=$('pairVid');v.srcObject=camS;$('pairCam').classList.remove('hide');try{await v.play()}catch(e){}
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  camT=setInterval(()=>{if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(!r)return;
+    let o=null;try{o=JSON.parse(r.data)}catch(e){}if(!o||o.app!=='ChargeTide setup'){$('pairCamSub').textContent='That is not a ChargeTide set-up code.';return}camOff();pairApply(o)},250)});
+function pairApply(o){if(o.v!==1){pairSay('That code is from a different ChargeTide version. Update both phones first.');return}
+  if(Date.now()>o.exp+60000){pairSay('That code has run out. Show a new one on the other phone.');return}
+  const got=[],V=PROF[o.veh]?o.veh:VEH;
+  try{if(o.dev&&o.dev.id){localStorage.setItem(DEVKEY,JSON.stringify(o.dev));got.push('the dongle')}
+    const sk=VKof(V,'granny-two-v2'),cur=getJ(sk,{});setJ(sk,{...cur,...(o.set||{})});got.push('the vehicle and its settings');if(o.set&&o.set.abrpTok)got.push('the ABRP token');
+    if(Array.isArray(o.vanbt)&&o.vanbt.length){localStorage.setItem(VBTKEY,JSON.stringify(o.vanbt));got.push('the van\'s Bluetooth name')}
+    if(o.bms)localStorage.setItem('chargetide-bms',o.bms);
+    if(o.vin)localStorage.setItem('chargetide-vinmap',JSON.stringify({...VINMAP,...o.vin}));if(o.dm)localStorage.setItem('chargetide-devmap',JSON.stringify({...DEVMAP,...o.dm}));
+    if(o.p&&o.p.me&&o.p.other){setJ('chargetide-pids',o.p);got.push('the hidden driver tags')}
+    if(o.ok){localStorage.setItem(OKEY,o.ok);got.push('the Octopus key')}
+    localStorage.setItem(VEHKEY,V);localStorage.setItem(STOPKEY,'0');
+  }catch(e){pairSay('Something could not be saved on this phone: '+(e&&e.message||e));return}
+  log('Set up from the other phone: copied '+got.join(', ')+'. Still to do on this phone: connect the dongle once in the van, and pick the shared trips file');
+  const go=()=>{pairSay('Copied '+got.join(', ')+'. ChargeTide restarts now. Then: Share trips, Use an existing trips file, Trips shared.txt; and open ChargeTide once in the van.');logSave();setTimeout(()=>location.reload(),4000)};
+  if(!NAMES.me)askWho(go);else go()}
 function endTrip(why){
   odoFill(true);TR.park+=TR.uU||0;TR.chg+=TR.uR||0;TR.uU=TR.uR=0;
-  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,...(TR.om>0.05?{om:+TR.om.toFixed(2)}:{}),...(TR.o0!=null&&TR.o1>TR.o0?{o0:+TR.o0.toFixed(2),o1:+TR.o1.toFixed(2)}:{}),grm:!!TR.grm,id:'t'+TR.start.toString(36)+phoneId,by:TR.by||driverFor(VEH),bm:!!TR.by,u:Date.now(),ph:phoneId});
+  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,...(TR.om>0.05?{om:+TR.om.toFixed(2)}:{}),...(TR.o0!=null&&TR.o1>TR.o0?{o0:+TR.o0.toFixed(2),o1:+TR.o1.toFixed(2)}:{}),grm:!!TR.grm,id:'t'+TR.start.toString(36)+phoneId,by:TR.by||driverFor(VEH),bi:biOf(TR.by||driverFor(VEH)),bm:!!TR.by,u:Date.now(),ph:phoneId});
   if(TRIPS.length>3000)TRIPS.splice(0,TRIPS.length-3000);
   if(TR.mi>=0.05||why==='started a new one')log('Trip ended ('+why+'): '+tripLine());TR=newTrip();altRef=null;saveTrip();saveEff();showTrip();showEff();shSoon();
 }
