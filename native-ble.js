@@ -155,7 +155,7 @@
     tick(on, slow) { try { CAR.tick({ on: !!on, slow: !!slow }).catch(() => {}); } catch (e) {} },
     keepScreen(on) { try { CAR.keepScreen({ on: !!on }).catch(() => {}); } catch (e) {} },
     // a log file the user picks once, such as one in OneDrive
-    pickLog(which) { return CAR.pickLog({ which: which || 'log' }); },
+    pickLog(which, name) { return CAR.pickLog({ which: which || 'log', name: name || '' }); },
     openLog(which) { return CAR.openLog({ which: which || 'log' }); },
     // trips in cars with no dongle, and the trips file two phones can share
     paired: async () => ((await CAR.paired({})) || {}).list || [],

@@ -88,7 +88,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.13.0</p>
+<p class="note" style="margin:0" id="verLine">Version 1.14.0</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -166,6 +166,9 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
     <button id="now" type="button" class="alt">Plugged in now</button>
     <p class="sub hide" id="pnMsg" role="status" style="margin-top:10px"></p>
     <button id="pnChg" type="button" class="small ghost hide">Change</button>
+    <div id="dfBox" class="hide" style="margin-top:10px"><p class="sub" id="dfQ" style="margin:0 0 6px">Is it charging now, or will it start later?</p>
+      <button id="dfNow" type="button" class="small">Charging now</button> <button id="dfLater" type="button" class="small ghost">Deferred charge</button>
+      <div id="dfSet" class="hide" style="margin-top:8px"><label for="dfT">Charging starts at</label><input id="dfT" type="time"> <button id="dfOk" type="button" class="small">Save</button></div></div>
     <div id="tmBox" class="hide"><p class="sub" id="tmLine" role="status" style="margin-top:10px"></p>
       <button id="tmExact" type="button" class="small ghost hide">Let it be on time</button> <button id="tmOff" type="button" class="small ghost">Cancel timer</button></div>
     <div id="soc" class="pop hide">
@@ -855,12 +858,13 @@ function showChg(){
   $('speed').textContent=(S.chg==='dc'?'About '+Math.round(r1()/4)+'% every 15 min up to '+knee()+'%, slower after that.':'About '+r1().toFixed(1)+'% an hour.')+src;
 }
 const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
-function plugM(){ // plug-in time in minutes from midnight today; blank means now
-  if(!$('plug').value)return null;let P=mins($('plug').value);if(P-nowM()>720)P-=1440;else if(nowM()-P>720)P+=1440;return P}
+const pStart=p=>p?(p.ds>p.t?p.ds:p.t):null,dfOn=()=>!!(S.pending&&S.pending.ds>S.pending.t&&Date.now()-S.pending.t<864e5);
+function plugM(){ // charge start in minutes from midnight today (the plug-in time, or the deferred start); blank means now
+  if(!$('plug').value&&!dfOn())return null;let P=dfOn()?mins(clk(S.pending.ds)):mins($('plug').value);if(P-nowM()>720)P-=1440;else if(nowM()-P>720)P+=1440;return P}
 function readyM(P){let R=mins($('ready').value);while(R<=P)R+=1440;return R}
 function calc(){
   const s=pc('have'),need=pc('need'),Pv=plugM(),P=Pv??nowM(),R=readyM(P);
-  $('aNote').textContent='Estimates. '+(Pv==null?'No plug-in time yet, so these assume you plug in now.':'From '+s+'%, plugged in at '+clock(P)+'.');
+  $('aNote').textContent='Estimates. '+(Pv==null?'No plug-in time yet, so these assume you plug in now.':dfOn()?'From '+s+'%, plugged in at '+$('plug').value+', charging from '+clock(P)+' (deferred, the start time you typed).':'From '+s+'%, plugged in at '+clock(P)+'.');
   $('aFull').textContent=s>=100?'Already full':'Full at '+clock(P+hoursTo(s,100)*60);
   if(need<=s){$('aNeed').textContent='You already have '+need+'%';$('aNeedSub').textContent=''}
   else{const h=hoursTo(s,need);$('aNeed').textContent='Reaches '+need+'% at '+clock(P+h*60);$('aNeedSub').textContent='Takes '+hm(h)+'. That is about '+Math.round(rangeAt(need,ltMpk()))+' real miles.'}
@@ -871,13 +875,13 @@ function calc(){
 }
 function showPend(){
   const p=S.pending;$('pend').classList.toggle('hide',!p);
-  if(p){const d=new Date(p.t);$('pendTxt').textContent='Charging on '+CHN[p.chg]+' since '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' from '+p.soc+'%. Tell me when you unplug so I can learn your real rate.'}
+  if(p){const d=new Date(pStart(p));$('pendTxt').textContent=(p.ds>p.t?'Plugged in at '+clk(p.t)+', deferred charge on '+CHN[p.chg]+(p.ds>Date.now()?' starting at ':' since ')+clk(p.ds):'Charging on '+CHN[p.chg]+' since '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))+' from '+p.soc+'%. Tell me when you unplug so I can learn your real rate.'}
 }
 // seen: the finish time is known, not taken from driving off some time later
 function learnFrom(end,endT,seen){
-  $('pnMsg').classList.add('hide');$('pnChg').classList.add('hide');
+  $('pnMsg').classList.add('hide');$('pnChg').classList.add('hide');$('dfBox').classList.add('hide');
   const p=S.pending;S.pending=null;$('unpBox').classList.add('hide');
-  const h=((endT||Date.now())-p.t)/3.6e6,g=end-p.soc;let why='';
+  const h=Math.max(0,((endT||Date.now())-pStart(p))/3.6e6),g=end-p.soc;let why='';
   if(!(end>p.soc))why='the charge did not go up';
   else if(p.chg==='dc'?h<0.15:h<2)why='the charge was too short to be reliable';
   else if(g<5)why='it added less than 5%';
@@ -933,8 +937,8 @@ function all(){showChg();calc();showPend();showLearned();showRange();tmSync()}
 /* ---------- charge timer: 5 minutes before the estimated finish ---------- */
 let tmT=null;const TMEARLY=300000;
 // a live reading during the charge beats the plug-in figure
-function tmEnd(){const p=S.pending,need=pc('need');if(!p||!(need>p.soc))return null;const now=Date.now(),lv=live.soc!=null&&T.readAt>p.t&&now-T.readAt<60000?{t:T.readAt,v:live.soc}:null;if(lv&&lv.v>=need)return now;
-  const f=lv||{t:p.t,v:p.soc};return f.t+hoursTo(f.v,need)*3.6e6}
+function tmEnd(){const p=S.pending,need=pc('need');if(!p||!(need>p.soc))return null;const now=Date.now(),lv=live.soc!=null&&T.readAt>pStart(p)&&now-T.readAt<60000?{t:T.readAt,v:live.soc}:null;if(lv&&lv.v>=need)return now;
+  const f=lv||{t:pStart(p),v:p.soc};return f.t+hoursTo(f.v,need)*3.6e6}
 function tmSync(){if(!window.CT_timer||!EV)return;const p=S.pending,now=Date.now();
   if(S.tm&&(!p||S.tm.id!==p.id)){if(S.tm.ans==='yes'&&!S.tm.done){CT_timer.cancel();log('Charge timer cancelled: the charge has ended')}S.tm=null;save()}
   if(!p||!p.id){tmCard();tmLine();return}
@@ -990,6 +994,7 @@ const clk=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':
 function lastRead(){if(live.soc!=null&&T.readAt)return{v:live.soc,t:T.readAt};let l=null,at=0;try{l=JSON.parse(localStorage.getItem(VK('chargetide-lastsoc'))||'null');at=+localStorage.getItem(VK('chargetide-haveat'))||0}catch(e){}
   if(at&&(!l||at>l.t))return{v:pc('have'),t:l?l.t:0,own:true};return l&&l.v!=null&&l.t?l:null}
 function plugSave(t,soc,why,same){const old=S.pending;$('plug').value=clk(t);S.plugAt=t;$('have').value=String(Math.round(soc));S.pending={t,soc,chg:S.chg,id:same&&old&&old.id||Date.now(),kw:S.chg==='dc'?dcKw():0,...(T.lat!=null&&Date.now()-(T.posAt||0)<900000?{la:+T.lat.toFixed(4),lo:+T.lon.toFixed(4)}:{})};$('learnMsg').textContent='';
+  if(!same||!old||!old.ds){$('dfBox').classList.remove('hide');$('dfSet').classList.add('hide')}else S.pending.ds=old.ds;
   $('soc').classList.add('hide');$('pnMsg').textContent='Saved: '+CHN[S.chg]+', plugged in at '+clk(t)+' from '+Math.round(soc)+'%.'+(why?' '+why:'');$('pnMsg').classList.remove('hide');$('pnChg').classList.remove('hide');log('Plugged in saved: '+clk(t)+' from '+Math.round(soc)+'%');save();all()}
 $('now').addEventListener('click',()=>{const n=Date.now(),L=lastRead();
   if(!L){$('soc').classList.remove('hide');$('socT').value=tnow();$('socIn').value='';$('socIn').focus();return}
@@ -1001,7 +1006,13 @@ $('socOk').addEventListener('click',()=>{const v=parseFloat($('socIn').value);if
   const d=new Date(),h=$('socT').value.split(':');d.setHours(+h[0],+h[1],0,0);let t=+d;if(t>Date.now()+60000)t-=864e5;plugSave(Math.min(t,Date.now()),v,'',true)});
 $('unplug').addEventListener('click',()=>{$('unpBox').classList.remove('hide');$('unpIn').value=live.soc!=null?Math.round(live.soc):'';$('unpIn').focus()});
 $('unpOk').addEventListener('click',()=>{const v=parseFloat($('unpIn').value);if(v>=0&&v<=100&&S.pending)learnFrom(v,0,true)});
-$('unpCancel').addEventListener('click',()=>{S.pending=null;$('pnMsg').classList.add('hide');$('pnChg').classList.add('hide');$('unpBox').classList.add('hide');save();all()});
+// deferred charge: the van or the charger starts later. Everything is worked out from the start time typed in; ChargeTide never sets the van's own timer
+$('dfNow').addEventListener('click',()=>{const p=S.pending;$('dfBox').classList.add('hide');if(!p)return;if(p.ds){delete p.ds;log('Charging now (deferred start taken off)')}else log('Charging now');save();all()});
+$('dfLater').addEventListener('click',()=>{$('dfSet').classList.remove('hide');$('dfT').value=getJ('chargetide-deferat','23:30');$('dfT').focus()});
+$('dfOk').addEventListener('click',()=>{const p=S.pending,v=$('dfT').value;if(!p||!v)return;const d=new Date(p.t),h=v.split(':');d.setHours(+h[0],+h[1],0,0);let t=+d;if(t<=p.t)t+=864e5;
+  p.ds=t;setJ('chargetide-deferat',v);$('dfBox').classList.add('hide');$('pnMsg').textContent='Saved: '+CHN[p.chg]+', plugged in at '+clk(p.t)+' from '+Math.round(p.soc)+'%, deferred charge starting at '+clk(t)+'.';
+  log('Deferred charge: starts at '+clk(t)+' (the time you typed); the finish and the timer are worked out from then');save();all();try{tmSync()}catch(e){}});
+$('unpCancel').addEventListener('click',()=>{S.pending=null;$('pnMsg').classList.add('hide');$('dfBox').classList.add('hide');$('pnChg').classList.add('hide');$('unpBox').classList.add('hide');save();all()});
 $('plug').addEventListener('input',()=>{S.plugAt=Date.now();calc()});
 $('need').addEventListener('input',()=>{clearTimeout(tmT);tmT=setTimeout(tmSync,1200)});
 ['have','need','ready','cFrom','cTo','cP','fP'].forEach(k=>$(k).addEventListener('input',()=>{calc();showRange()}));
@@ -1038,9 +1049,9 @@ function logReply(cmd,r){const raw='> '+cmd+'  < '+(r==null?'(no reply)':r.repla
   const q=pq;pq=[];pushLine(q[0].t,'> poll '+q.map(x=>x.v).join(' '));showLog();if(!logT)logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 function log(s){s=priv(s);pollFlush();const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}pushLine(Date.now(),s);showLog();if(logT)return;logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 showLog();
-const VER='1.13.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.14.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
-const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log\nThe log holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the name of the vehicle\'s own Bluetooth. It never holds your location, your keys or your full VIN.\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
+const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log'+(NAMES.me?', '+NAMES.me+'\'s phone':'')+'\nThe log holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the name of the vehicle\'s own Bluetooth. It never holds your location, your keys or your full VIN.\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(logText(8000));$('logShare').textContent='Copied instead'}catch(e){selectLog()}});
 $('logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText(8000));$('logCopy').textContent='Copied'}catch(e){$('logCopy').textContent='Copy blocked';selectLog()}});
@@ -1053,7 +1064,7 @@ function logToFile(){try{if(!window.CT_car||!CT_car.writeLog)return;localStorage
 function logFileDue(){const t=+localStorage.getItem(LFKEY+'-try')||0;if(Date.now()-t>(connected&&!parked?1800000:86400000)){logSave();logToFile()}}
 if(window.CT_car&&CT_car.pickLog){$('logFileBox').classList.remove('hide');lfLine();
   const setLF=r=>{log('Log file set: '+((r&&r.name)||'chosen file'));logToFile()};
-  $('logFile').addEventListener('click',()=>{CT_car.pickLog().then(setLF).catch(()=>{})});
+  $('logFile').addEventListener('click',()=>{CT_car.pickLog('log',NAMES.me).then(setLF).catch(()=>{})});
   $('logOpen').addEventListener('click',()=>{CT_car.openLog().then(setLF).catch(()=>{})})}
 function selectLog(){const r=document.createRange();r.selectNodeContents($('log'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
 try{const t=JSON.parse(localStorage.getItem(TESTKEY)||'null');if(t){$('testList').innerHTML=t.html;$('testWhen').textContent='Last test: '+t.when}}catch(e){}
@@ -1596,7 +1607,7 @@ function ingestRec(o){
   for(const x of (o&&o.notes)||[])log(x);
   let last=null;try{last=JSON.parse(localStorage.getItem(VK('chargetide-lastsoc'))||'null')}catch(e){}
   const from=Math.max(TR.lastT||0,T.readAt||0,last&&last.t||0),A=((o&&o.samples)||[]).filter(x=>x[0]>from),old=((o&&o.samples)||[]).length-A.length;
-  const O=((o&&o.odo)||[]).filter(x=>x[0]>from),O_=x=>{if(TR.lastT&&Math.abs(x[0]-TR.lastT)<300000)odoTrip(x[1]*0.621371);live.odo=x[1]*0.621371;try{if(dayKey(x[0])===dayKey(Date.now()))odoDay(live.odo)}catch(e){}};
+  const O=((o&&o.odo)||[]).filter(x=>x[0]>from),O_=x=>{if(TR.lastT&&Math.abs(x[0]-TR.lastT)<300000)odoTrip(x[1]*0.621371);live.odo=x[1]*0.621371;try{const y=A.find(y=>Math.abs(y[0]-x[0])<60000);odoSeen(live.odo,x[0],y?y[1]:null)}catch(e){}try{if(dayKey(x[0])===dayKey(Date.now()))odoDay(live.odo)}catch(e){}};
   if(old)log(old+' older background readings left out, as newer ones were already in');
   if(A.length){try{missedCharge(A[0][1],A[0][0])}catch(e){}T.socChecked=true;
     const hm=t=>new Date(t).toLocaleTimeString('en-GB');log('Filled from '+hm(A[0][0])+' to '+hm(A[A.length-1][0])+' by background reading: '+A.length+' readings');
@@ -1758,7 +1769,7 @@ function missedCharge(soc,at){let L=null;try{L=JSON.parse(localStorage.getItem(V
   if(!L||L.v==null||!L.t||CHS)return;const now=at||Date.now();if(soc-L.v<2||now-L.t<600000)return;
   const last=CHARGES.length?CHARGES[CHARGES.length-1]:null;if(last&&last.end>L.t)return;estCharge(L,soc,now)}
 function estCharge(L,soc,now){
-  const k=(soc-L.v)/100*kwh(),h=(now-L.t)/3.6e6,pl=S.pending&&S.pending.t>=L.t-600000&&S.pending.t<now?S.pending:null,c={start:pl?pl.t:L.t,end:now,socFrom:L.v,socTo:soc,kwh:k,peak:null,chg:pl?pl.chg:guessChg(k/h),cost:null,est:true,plugged:!!pl,u:Date.now()};
+  const pl=S.pending&&S.pending.t>=L.t-600000&&S.pending.t<now?S.pending:null,st=pl?Math.min(pStart(pl),now):L.t,k=(soc-L.v)/100*kwh(),h=Math.max(0.05,(now-st)/3.6e6),c={start:st,end:now,socFrom:L.v,socTo:soc,kwh:k,peak:null,chg:pl?pl.chg:guessChg(k/h),cost:null,est:true,plugged:!!pl,u:Date.now()};
   CHARGES.push(c);if(CHARGES.length>500)CHARGES.splice(0,CHARGES.length-500);saveCh();chargePlace(c);try{showCharges()}catch(e){}
   log('Missed charge found: battery '+Math.round(L.v)+'% when last seen, now '+Math.round(soc)+'%. Logged about '+k.toFixed(1)+' kWh between those times');addNote('Missed charge found: '+Math.round(L.v)+'% to '+Math.round(soc)+'%, about '+k.toFixed(1)+' kWh (an estimate, as ChargeTide could not see it happen).')}
 function endCharge(){
@@ -1965,7 +1976,7 @@ try{if(VEH==='vivaro'&&!localStorage.getItem('chargetide-fix1130')){const [g,n]=
   if(t){t.used+=10.3-(t.used-t.regen);t.om=+(23.6-t.mi).toFixed(1);t.mi=23.6;t.ue=1;t.u=Date.now();if(t.sx){t.start=new Date(2026,11,28,19,47,35).getTime();delete t.sx}}
   if(g+n){saveEff();setTimeout(()=>{log('Trip start times put right: '+g+' from this phone\'s log, '+n+' not known. Until now a trip\'s start was saved as the end of the trip before it');if(t)log('Trip of 28 Dec 19:47 corrected: 23.6 miles from the van\'s odometer (was 10.3), about 10.3 kWh from the battery % (was 5.4)');logSave()},0)}
   localStorage.setItem('chargetide-fix1130','1')}}catch(e){setTimeout(()=>log('Trip start times could not be put right: '+(e&&e.message||e)),0)}
-const tripMin=t=>t.sx?'start not known':Math.round((t.end-t.start)/60000)+' min',tripWhen=t=>t.sx?dt(t.end)+' (end)':dt(t.start);
+const tripMin=t=>t.ns?'not seen by this phone':t.sx?'start not known':Math.round((t.end-t.start)/60000)+' min',tripWhen=t=>t.ns?'Between '+dt(t.fr)+' and '+dt(t.end):t.sx?dt(t.end)+' (end)':dt(t.start);
 function effSince(days){const from=dayKey(Date.now()-(days-1)*86400000);let mi=0,k=0;for(const [d,v] of Object.entries(EF))if(d>=from){mi+=v[0];k+=v[1]}return [mi,k]}
 const mpkTxt=(mi,k)=>mi>=1&&k>0.2?(EV?(mi/k).toFixed(2)+' mi/kWh':fuTxt(mi/k)):'Not enough yet';
 const tripE=t=>EV?t.used-t.regen:(t.fuel||0);
@@ -1977,7 +1988,7 @@ function showEff(){
   $('effMonths').innerHTML=ms.length?ms.map(m=>{const [y,n]=m.split('-');const name=new Date(+y,+n-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});return '<li><span>'+name+'</span><b>'+mpkTxt(mon[m][0],mon[m][1])+' ('+mon[m][0].toFixed(0)+' mi)</b></li>'}).join(''):'<li><span>No months yet</span><b></b></li>';
   const dt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   try{grmSum()}catch(e){}
-  $('tripList').innerHTML=TRIPS.length?TRIPS.slice(-15).reverse().map(t=>'<li><span>'+tripWhen(t)+'<br><small>'+t.mi.toFixed(1)+' miles, '+tripMin(t)+(t.om?'<br>'+t.om.toFixed(1)+' miles from the van\'s odometer, as GPS was missing':'')+(t.ue?'<br>kWh worked out from the battery %':'')+'</small></span><b>'+mpkTxt(t.mi,tripE(t))+'<br><button type="button" class="small ghost" data-ti="'+TRIPS.indexOf(t)+'">'+(t.grm?'GRm':'Personal')+'</button> <button type="button" class="small ghost" data-tb="'+TRIPS.indexOf(t)+'">'+esc(t.by||'Who drove?')+'</button></b></li>').join(''):'<li><span>No finished trips yet</span><b></b></li>';
+  $('tripList').innerHTML=TRIPS.length?TRIPS.slice(-15).reverse().map(t=>'<li><span>'+tripWhen(t)+'<br><small>'+t.mi.toFixed(1)+' miles, '+tripMin(t)+(t.ns?'<br>Drives ChargeTide did not see: miles from the van\'s odometer, an estimate'+(t.kx?', kWh not known as it was also charged':t.ue?', kWh worked out from the battery %':', kWh not known'):(t.om?'<br>'+t.om.toFixed(1)+' miles from the van\'s odometer, as GPS was missing':'')+(t.ue?'<br>kWh worked out from the battery %':''))+'</small></span><b>'+mpkTxt(t.mi,tripE(t))+'<br><button type="button" class="small ghost" data-ti="'+TRIPS.indexOf(t)+'">'+(t.grm?'GRm':'Personal')+'</button> <button type="button" class="small ghost" data-tb="'+TRIPS.indexOf(t)+'">'+esc(t.by||'Who drove?')+'</button></b></li>').join(''):'<li><span>No finished trips yet</span><b></b></li>';
 }
 /* ---------- drivers, cars without a dongle, reports, and sharing between two phones ---------- */
 function nextDriver(t,v){const L=[NAMES.me,NAMES.other].filter(Boolean);if(!L.length){showTab('setup');$('nmMe').focus();return false}
@@ -1998,7 +2009,7 @@ let drBusy=false,drAt=0;async function getDrives(){if(drBusy||!window.CT_car||!C
 // ---- the file two phones share. Each keeps its own full copy, so nothing is lost if both write at once
 const SHV=()=>Object.keys(PROF).filter(v=>!THEIRS(v));
 function shPack(){const o={app:'ChargeTide trips',v:1,about:'Trip times, miles, energy, fuel, charges, costs and who drove. No places, no keys, no VIN, no log.',saved:Date.now(),trips:{},charges:{},fuel:{},gone:[...GONE]};
-  for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);if(T1.length)o.trips[v]=T1.map(({id,start,end,mi,used,regen,fuel,grm,by,bm,u,ph,src,top,nogps,gap})=>({id,start,end,mi:+(mi||0).toFixed(2),used:+(used||0).toFixed(3),regen:+(regen||0).toFixed(3),fuel:+(fuel||0).toFixed(3),grm,by,bm,u,ph,src,top,nogps,gap}));
+  for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);if(T1.length)o.trips[v]=T1.map(({id,start,end,mi,used,regen,fuel,grm,by,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx})=>({id,start,end,mi:+(mi||0).toFixed(2),used:+(used||0).toFixed(3),regen:+(regen||0).toFixed(3),fuel:+(fuel||0).toFixed(3),grm,by,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx}));
     if(C.length)o.charges[v]=C.map(({lat,lon,...c})=>c);if(F.length)o.fuel[v]=F}return o}
 function shMerge(o){let n=0;const num=x=>typeof x==='number'&&isFinite(x);for(const g of o.gone||[])if(typeof g==='string'&&!GONE.has(g)){GONE.add(g);n++}
   const join=(L,A,ok)=>{const M=new Map(L.map(x=>[x.id,x]));for(const x of Array.isArray(A)?A:[]){if(!x||typeof x.id!=='string'||GONE.has(x.id)||!ok(x))continue;const h=M.get(x.id);if(!h){L.push(x);M.set(x.id,x);n++}else if((x.u||0)>(h.u||0)){Object.assign(h,x);n++}}for(let i=L.length;i--;)if(GONE.has(L[i].id))L.splice(i,1)};
@@ -2007,6 +2018,7 @@ function shMerge(o){let n=0;const num=x=>typeof x==='number'&&isFinite(x);for(co
     // both phones in the same vehicle: the trip is counted once. The one with battery or fuel readings is kept, then the longer
     for(let i=T1.length;i--;)for(let j=i;j--;){const a=T1[i],b=T1[j];if(!a||!b||!a.ph||!b.ph||a.ph===b.ph)continue;const lap=Math.min(a.end,b.end)-Math.max(a.start,b.start);if(lap<=0||lap<0.5*Math.min(a.end-a.start,b.end-b.start))continue;
       const e=x=>(x.used>0||x.fuel>0?1e6:0)+x.mi,[k,d]=e(a)>=e(b)?[a,b]:[b,a];if(d.bm&&!k.bm){k.by=d.by;k.bm=true}k.grm=k.grm||d.grm;k.u=Date.now();GONE.add(d.id);T1.splice(T1.indexOf(d),1);n++;break}
+    n+=nsFix(v,T1);
     // a charge this phone could only guess at is dropped when the other phone saw it
     for(let i=C.length;i--;){const c=C[i];if(c.est&&C.some(d=>d!==c&&!d.est&&d.start>=c.start-600000&&d.end<=c.end+600000)){GONE.add(c.id);C.splice(i,1);n++}}
     putTrips(v,T1);putCh(v,C);if(F.length||fuOf(v).length)putFu(v,F)}
@@ -2078,9 +2090,31 @@ $('fuOk').addEventListener('click',()=>{const l=parseFloat($('fuL').value),c=par
   const L=fuOf(REP.v),n0=Date.now(),t=k===ymd(n0)?n0:dayStart(k)+432e5+L.filter(f=>ymd(f.t)===k).length*1000;if(o){const p=L.filter(f=>f.o&&f.t<t).pop(),q=L.find(f=>f.o&&f.t>t);if((p&&o<=p.o)||(q&&o>=q.o))return say('That odometer figure does not fit with the fill-ups before and after it.')}
   L.push({id:'f'+n0.toString(36)+phoneId,t,l,c,o,full:$('fuF').checked,by:driverFor(REP.v),u:n0});putFu(REP.v,L);fuShut();if(k<$('repA').value)$('repA').value=k;showRep();shSoon();log(SHORT[REP.v]+' fill-up added: '+l.toFixed(2)+' litres, '+P2(c))});
 $('fuList').addEventListener('click',e=>{const b=e.target.closest('button[data-fx]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}GONE.add(b.dataset.fx);setJ('chargetide-gone',[...GONE]);putFu(REP.v,fuOf(REP.v).filter(f=>f.id!==b.dataset.fx));showRep();shSoon()});
+/* drives this phone did not see (for example, the other driver's, with ChargeTide not on their phone): the van's odometer moved on
+   between two readings this phone took. Logged as an estimate and marked as the other driver; a trip from the other phone takes its place */
+const LOKEY=VK('chargetide-lastodo');
+function odoSeen(o,t,soc){if(VEH!=='vivaro'||o==null||!(o>0)||!t)return;const L=getJ(LOKEY,null);if(L&&t<=L.t)return;
+  setJ(LOKEY,{o:+o.toFixed(2),t,v:soc!=null?+(+soc).toFixed(1):null});
+  // only between drives: at least 3 minutes without a reading, before this trip began, and more than the odometer's own whole-km steps
+  if(!L||o-L.o<=1.3||t-L.t<180000||(TR.start&&TR.start<=L.t))return;notSeen(L,o,t,soc)}
+function notSeen(L,o,t,soc){const rose=L.v!=null&&soc!=null&&soc-L.v>=2,k=L.v!=null&&soc!=null&&L.v-soc>=1?(L.v-soc)/100*kwh():0,by=NAMES.other||'';
+  const n={start:t,end:t,sx:1,ns:1,fr:L.t,o0:L.o,o1:+o.toFixed(2),ot:+(o-L.o).toFixed(2),mi:+(o-L.o).toFixed(2),om:+(o-L.o).toFixed(2),used:k,regen:0,fuel:0,...(k?{ue:1}:{}),...(rose?{kx:1}:{}),grm:false,id:'n'+t.toString(36)+phoneId,by,bm:false,u:Date.now(),ph:phoneId};
+  TRIPS.push(n);nsFix(VEH,TRIPS);saveEff();try{showEff();showTrip()}catch(e){}shSoon();if(!TRIPS.includes(n))return;
+  const m='Drives not seen by this phone: about '+n.mi.toFixed(1)+' miles by the van\'s odometer, between '+dt(L.t)+' and '+dt(t)+(k?', about '+k.toFixed(1)+' kWh from the battery % (an estimate, and more if it was also charged in between)':rose?', kWh not known, as the van was charged in between':', kWh not known')+'. Marked as '+(by||'nobody yet, as no other driver is set')+': tap the name on the trip to change it';
+  log(m);addNote('Drives not seen: about '+n.mi.toFixed(1)+' miles while ChargeTide was not reading the van'+(by?', marked as '+by:'')+'. Estimated, see the Trip page.')}
+// a not-seen drive gives way to the trips that cover it: by their odometer range, or by time for trips saved without one. Returns how many changed
+function nsFix(v,T1){let ch=0;const now=Date.now(),kept=[];const real=T1.filter(x=>!x.ns&&!GONE.has(x.id));
+  for(const nd of T1.filter(x=>x.ns&&!GONE.has(x.id)&&x.o1>x.o0).sort((a,b)=>a.fr-b.fr||a.u-b.u)){
+    const a=nd.o0,b=nd.o1,R=[];for(const x of real){if(x.o0!=null&&x.o1>x.o0)R.push([x.o0,x.o1])}for(const r of kept)R.push(r);
+    R.sort((p,q)=>p[0]-q[0]);let cov=0,e=a;for(const [p,q] of R){const s1=Math.max(p,e),s2=Math.min(q,b);if(s2>s1){cov+=s2-s1;e=s2}}
+    for(const x of real)if(!(x.o0!=null&&x.o1>x.o0)&&x.end>nd.fr&&x.start>=nd.fr-300000&&x.end<=nd.end+300000)cov+=x.mi||0;
+    const left=(b-a)-cov;
+    if(left<=1.3){GONE.add(nd.id);T1.splice(T1.indexOf(nd),1);ch++;log('Drives not seen, '+dt(nd.fr)+' to '+dt(nd.end)+': now covered by trips the other phone recorded, so the estimate is taken out');continue}
+    kept.push([a,b]);const m=+left.toFixed(2);if(Math.abs(m-nd.mi)>0.05){const f=m/(nd.ot||nd.mi||m);nd.used=+(nd.used*f).toFixed(3);nd.mi=nd.om=m;nd.u=now;ch++;log('Drives not seen, '+dt(nd.fr)+' to '+dt(nd.end)+': '+m.toFixed(1)+' miles left after the other phone\'s trips')}}
+  if(ch){setJ('chargetide-gone',[...GONE]);if(v!==VEH)putTrips(v,T1)}return ch}
 function endTrip(why){
   odoFill(true);TR.park+=TR.uU||0;TR.chg+=TR.uR||0;TR.uU=TR.uR=0;
-  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,...(TR.om>0.05?{om:+TR.om.toFixed(2)}:{}),grm:!!TR.grm,id:'t'+TR.start.toString(36)+phoneId,by:TR.by||driverFor(VEH),bm:!!TR.by,u:Date.now(),ph:phoneId});
+  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,...(TR.om>0.05?{om:+TR.om.toFixed(2)}:{}),...(TR.o0!=null&&TR.o1>TR.o0?{o0:+TR.o0.toFixed(2),o1:+TR.o1.toFixed(2)}:{}),grm:!!TR.grm,id:'t'+TR.start.toString(36)+phoneId,by:TR.by||driverFor(VEH),bm:!!TR.by,u:Date.now(),ph:phoneId});
   if(TRIPS.length>3000)TRIPS.splice(0,TRIPS.length-3000);
   if(TR.mi>=0.05||why==='started a new one')log('Trip ended ('+why+'): '+tripLine());TR=newTrip();altRef=null;saveTrip();saveEff();showTrip();showEff();shSoon();
 }
@@ -2404,7 +2438,7 @@ async function outOdo(){
   let b=null;try{b=await req(ROUTES.v6a2,'D414')}catch(e){}const o=b&&b.length>=2?dec(b,{len:16,sign:true}):null;
   if(o!=null&&o>-40&&o<60){live.out=o;$('bOut').textContent=o+' °C';tone($('bOut'),tcol(o));rec('out',o)}
   let d=null;try{d=await bms('D49C')}catch(e){}const km=d&&d.length>=4?dec(d,{len:32,div:1024}):null;
-  if(km!=null&&km>0&&km<2e6){live.odo=km*0.621371;odoTrip(live.odo);$('bOdo').textContent=Math.round(live.odo).toLocaleString('en-GB')+' mi';odoDay(live.odo)}
+  if(km!=null&&km>0&&km<2e6){live.odo=km*0.621371;odoTrip(live.odo);odoSeen(live.odo,Date.now(),live.soc);$('bOdo').textContent=Math.round(live.odo).toLocaleString('en-GB')+' mi';odoDay(live.odo)}
 }
 /* records: highs and lows with date and what the vehicle was doing, plus a daily summary for a year */
 const RECKEY=VK('chargetide-records'),DAYKEY=VK('chargetide-days');
