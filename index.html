@@ -88,7 +88,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
 <div id="menu" class="hide" role="menu"><button type="button" role="menuitem" id="mSet">Settings</button></div>
 <button type="button" id="stat" class="stat st-off"><span class="dot" aria-hidden="true"></span><span id="statTxt">Not connected</span></button>
 <div id="safeBar" class="hide" role="alert"><b id="safeT"></b><span id="safeB"></span><button type="button" id="safeOk">OK</button></div>
-<p class="note" style="margin:0" id="verLine">Version 1.15.0</p>
+<p class="note" style="margin:0" id="verLine">Version 1.16.0</p>
 <p id="pgName" aria-live="polite">Drive</p>
 <nav aria-label="Pages: swipe left or right, or tap a dot">
   <button type="button" data-t="drive" aria-label="Drive"></button>
@@ -105,7 +105,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
 .chg button{margin:0;min-height:60px;background:var(--bg);color:var(--teal);border:2px solid var(--teal);font-size:17px;line-height:1.2}
 .chg button[aria-pressed=true]{background:var(--teal);color:#fff}
 .chg small{display:block;font-weight:400;font-size:14px}
-.tmBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}#t-setup>section>h2:first-child{cursor:pointer;position:relative;padding-right:30px}#t-setup>section>h2:first-child::after{content:'\25BE';position:absolute;right:4px;top:0;color:var(--teal)}#t-setup>section.shut>h2:first-child::after{content:'\25B8'}#t-setup>section.shut>h2:first-child{margin-bottom:0}#t-setup>section.shut>:not(h2:first-child){display:none!important}#whoCard,#pairCam,#pairBig{position:fixed;left:12px;right:12px;bottom:114px;z-index:70;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008}#pairCam,#pairBig{top:12px;bottom:12px;overflow:auto}#pairCam video{width:100%;border-radius:10px;background:#000}#pairQr{background:#fff;padding:12px;border-radius:12px;margin-top:10px}#pairQr svg,#pairQr img{width:100%;height:auto;display:block}#tmCard{position:fixed;left:12px;right:12px;bottom:114px;z-index:40;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008;transition:transform .2s;touch-action:none}#tmCard b{font-size:20px}
+.tmBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}#t-setup>section>h2:first-child{cursor:pointer;position:relative;padding-right:30px}#t-setup>section>h2:first-child::after{content:'\25BE';position:absolute;right:4px;top:0;color:var(--teal)}#t-setup>section.shut>h2:first-child::after{content:'\25B8'}#t-setup>section.shut>h2:first-child{margin-bottom:0}#t-setup>section.shut>:not(h2:first-child){display:none!important}#whoCard,#pairCam,#pairBig,#noteCard{position:fixed;left:12px;right:12px;bottom:114px;z-index:70;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008}#pairCam,#pairBig{top:12px;bottom:12px;overflow:auto}#pairCam video{width:100%;border-radius:10px;background:#000}#pairQr{background:#fff;padding:12px;border-radius:12px;margin-top:10px}#pairQr svg,#pairQr img{width:100%;height:auto;display:block}#tmCard{position:fixed;left:12px;right:12px;bottom:114px;z-index:40;max-width:560px;margin:0 auto;background:var(--bg);border:3px solid var(--teal);border-radius:16px;padding:16px;box-shadow:0 6px 24px #0008;transition:transform .2s;touch-action:none}#tmCard b{font-size:20px}
 .pop{border:3px solid var(--teal);border-radius:14px;padding:4px 16px 16px;margin-top:14px}
 </style>
 <div id="t-charge">
@@ -370,9 +370,25 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
       <li class="evonly"><b>Capacity today</b>Worked out: battery health times the usable size when new, in Settings.</li>
       <li><b>12 V battery</b>Read by the dongle at the OBD socket, about 0.1 to 0.2 V below the battery itself.</li>
       <li class="vivonly"><b>Outside temperature and odometer</b>The vehicle, checked against this van's own dashboard.</li>
+      <li class="evonly"><b>Battery health over time and weakest cells</b>The van's own health figure and cell voltages, kept from each test. A cell is named only when it was the lowest in at least 3 tests and 30% of them, from 5 tests with every cell read: ChargeTide's own rule.</li>
+      <li class="vivonly"><b>Lost while parked</b>Worked out from the battery % before and after. The 2 hours and the checks are ChargeTide's own choices.</li>
       <li class="iceonly"><b>Coolant, revs, fuel level and fuel use</b>Standard readings from the engine computer. Fuel use is an estimate from air flow.</li>
       <li><b>Limits and colours</b>ChargeTide's own choices, not Vauxhall's or any other maker's. 12 V: green from 12.4 V, amber from 12.2 V, red below that or above 14.8 V. Battery temperature: blue under 5 °C, amber from 35 °C, red over 45 °C. Cell spread: amber from 30 mV, red over 60 mV. Health: amber below 80%.</li>
     </ul></details>
+  </section>
+  <section id="hlBox" class="evonly">
+    <h2>Battery health over time</h2>
+    <p class="note">From each Test my vehicle, including the daily test. Kept on this phone.</p>
+    <ul class="chk" id="hlList"></ul>
+    <p class="note" id="hlWeak"></p>
+    <button type="button" id="hlRep">Share a battery health report</button>
+    <p class="sub" id="hlSub"></p>
+  </section>
+  <section id="plBox" class="vivonly">
+    <h2>Lost while parked</h2>
+    <p class="note">Battery % at the last reading before parking against the first reading after, when the van was parked for 2 hours or more, the odometer did not move and nothing was charged in between. Worked out, not measured.</p>
+    <p class="sub" id="plSum"></p>
+    <ul class="chk" id="plList"></ul>
   </section>
   <section id="recBox">
     <h2>Records</h2>
@@ -428,6 +444,9 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
     <ul class="chk" id="effList"></ul>
     <h2 style="margin-top:18px">Month by month</h2>
     <ul class="chk" id="effMonths"></ul>
+    <h2 style="margin-top:18px">By outside temperature</h2>
+    <p class="note">Miles per kWh from whole trips, grouped by the outside temperature the van read during each trip (its average). Trips read only in the background, or before 1.16.0, have no temperature and are left out.</p>
+    <ul class="chk" id="effTemp"></ul>
     <h2 style="margin-top:18px">Recent trips</h2>
     <p class="note">A trip ends when the vehicle has been off for 5 minutes.</p>
     <ul class="chk" id="tripList"></ul>
@@ -517,6 +536,7 @@ body.stale #mFill,body.stale #bFill,body.stale #pFill,body.stale #kFill{backgrou
     <ul class="chk src">
       <li><b>Your trips, charges, records and settings</b>Kept in the app's own storage. Android's cloud backup is turned off for ChargeTide, so they are not copied to Google.</li>
       <li><b>Your location</b>Used for speed, distance and climb, and with ChargeTide closed while it reads the van, if you allow location all the time. If you choose a car without a dongle in Settings, it is also used while this phone is joined to that car's Bluetooth, with ChargeTide closed if you allow it. Those positions measure the miles and are not kept. Places are kept only for charges, so a public charger's last price can be filled in next time.</li>
+      <li><b>Battery health report</b>Only when you tap Share, and only to where you choose. It holds the health figures, cell voltages, temperatures, odometer and the shortened VIN. Never your location or keys.</li>
       <li><b>Set up another phone</b>The set-up code only shows on your screen for 2 minutes and is read by the other phone's camera. It is never sent over the internet. It holds the dongle, the vehicle's settings, the van's Bluetooth name, the hidden driver tags, your ABRP token and, only if you tick it, the Octopus key. The camera is used only while the scan screen is open.</li>
       <li><b>Your full vehicle ID (VIN)</b>Used to tell which vehicle this is. Logs and shared files show only the first three and last six characters.</li>
       <li><b>Your keys</b>The ABRP token and Octopus key are left out of logs, exports and shared files. In the Android app the ABRP token is kept in two places on this phone: with your settings, and with the part that reads the van when ChargeTide is closed. Deleting it removes both.</li>
@@ -755,6 +775,7 @@ summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal);font-w
 </div>
 
 </main>
+<div id="noteCard" class="hide" role="dialog" aria-labelledby="noteH"><b id="noteH">From your last drive</b><ul class="chk" id="noteList" style="margin-top:8px"></ul><div class="tmBtns" style="margin-top:10px;grid-template-columns:1fr"><button type="button" id="noteOk">OK</button></div></div>
 <div id="whoCard" class="hide" role="dialog" aria-labelledby="whoQ"><b id="whoQ">Who uses this phone?</b><p class="sub">The name goes on this phone's trips and log file. The other phone can call you something else.</p><input id="whoIn" type="text" maxlength="20" autocomplete="off"><div class="tmBtns" style="margin-top:10px"><button type="button" id="whoOk">Save</button><button type="button" id="whoNo" class="ghost">Cancel</button></div></div>
 <div id="pairBig" class="hide" role="dialog" aria-labelledby="pairBigQ"><b id="pairBigQ">Show this to the other phone's camera</b><div id="pairQr"></div><p class="sub" id="pairBigSub"></p><button type="button" id="pairHide" class="ghost">Close the code</button></div>
 <div id="pairCam" class="hide" role="dialog" aria-labelledby="pairCamQ"><b id="pairCamQ">Point the camera at the code on the other phone</b><video id="pairVid" playsinline muted></video><p class="sub" id="pairCamSub">The camera is only used here, while this screen is open. Nothing is recorded.</p><button type="button" id="pairStop" class="ghost">Cancel</button></div>
@@ -1066,7 +1087,7 @@ function logReply(cmd,r){const raw='> '+cmd+'  < '+(r==null?'(no reply)':r.repla
   const q=pq;pq=[];pushLine(q[0].t,'> poll '+q.map(x=>x.v).join(' '));showLog();if(!logT)logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 function log(s){s=priv(s);pollFlush();const line=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short'})+' '+new Date().toTimeString().slice(0,8)+' '+s;if(!s.startsWith('> ')){evLines.push(line);if(evLines.length>EVMAX)evLines.splice(0,evLines.length-EVMAX)}pushLine(Date.now(),s);showLog();if(logT)return;logT=setTimeout(()=>{logSave(true);logT=null},15000)}
 showLog();
-const VER='1.15.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
+const VER='1.16.0';if(window.CT_NATIVE)$('verLine').textContent='Version '+VER+' (Android app)';
 // the whole log goes to the log file; sharing sends the events and the most recent dongle lines, as the phone's share sheet cannot carry a whole day
 const logText=max=>{pollFlush();const L=max&&logLines.length>max?logLines.slice(-max):logLines;return 'ChargeTide '+VER+' log'+(NAMES.me?', '+NAMES.me+'\'s phone':'')+'\nThe log holds dates and times, messages between the dongle and the vehicle, battery and 12 V readings, fault codes, charges, trip miles and the name of the vehicle\'s own Bluetooth. It never holds your location, your keys or your full VIN.\n\n=== Events ('+evLines.length+') ===\n'+evLines.join('\n')+'\n\n=== Dongle lines ('+(L.length<logLines.length?'last '+L.length+' of '+logLines.length+'. The log file has them all':L.length)+') ===\nA "poll" line is one good routine reading: the replies to 22D410, 22D865, 22D815 and 22D816 in that order.\n'+L.join('\n')+'\n\n=== End of log ===\n'};
 $('logShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'ChargeTide dongle log',text:logText(8000)});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1357,8 +1378,11 @@ async function runTest(){
   const found=await findBms();if(EV)row('Battery module',found?'Found ('+found+')':'Not found');
   if(found){
     const t=[['Charge %',R.soc,v=>ok(v,0,100)&&v.toFixed(1)+'%'],['Energy left',R.kwh,v=>ok(v,0,120)&&v.toFixed(1)+' kWh'],['Battery voltage',R.volt,v=>ok(v,150,900)&&v.toFixed(0)+' V'],['Battery current',R.amp,v=>ok(v,-600,600)!=null&&v.toFixed(1)+' A'],['Battery health',R.soh,v=>ok(v,50,110)&&v.toFixed(1)+'%'],['Hottest cell temp',R.tmax,v=>ok(v,-30,70)!=null&&v+' °C'],['Coolest cell temp',R.tmin,v=>ok(v,-30,70)!=null&&v+' °C'],['Highest cell',R.vmax,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V'],['Lowest cell',R.vmin,v=>ok(v,2500,4500)&&(v/1000).toFixed(3)+' V']];
-    for(const [name,fn,fmt] of t){let v=null;try{v=await fn()}catch(e){}const s=v!=null&&fmt(v);row(name,s||'No reply')}
-    if(VEH==='vivaro'){const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply')}
+    const H={t:Date.now()},HK={'Battery health':'soh','Hottest cell temp':'tmax','Coolest cell temp':'tmin','Highest cell':'vmax','Lowest cell':'vmin'};
+    for(const [name,fn,fmt] of t){let v=null;try{v=await fn()}catch(e){}const s=v!=null&&fmt(v);row(name,s||'No reply');if(s&&HK[name])H[HK[name]]=+v}
+    if(VEH==='vivaro'){const cv=await cellList('D440',1000,2.5,4.5);row('Every cell voltage',cv?cv.length+' cells':'No reply');if(cv&&cv.length)H.c=cv.map(x=>Math.round(x*1000))}
+    if(H.c){H.vmax=Math.max(...H.c);H.vmin=Math.min(...H.c)}if(H.vmax&&H.vmin)H.sp=H.vmax-H.vmin;if(live.odo)H.o=Math.round(live.odo);
+    if(H.soh!=null)hlAdd(H);
     if(VEH==='vivaro')await psaProbe(row);
     const s=ok(await R.soh(),50,110);if(s!=null){$('soh').value=s.toFixed(1);save();all()}
   }
@@ -1370,6 +1394,45 @@ async function runTest(){
   log('--- Test finished ---');testing=false;
 }
 
+/* battery health kept from every test, so the trend and the weakest cells can be seen over time. Kept on this phone */
+const HLKEY=VK('chargetide-health');
+function hlAdd(H){const L=getJ(HLKEY,[]);L.push(H);while(L.length>500)L.shift();for(let i=0;i<L.length-120;i++)delete L[i].c;setJ(HLKEY,L);log('Battery health kept: '+H.soh.toFixed(1)+'%'+(H.sp!=null?', cell spread '+H.sp+' mV':''));try{hlShow()}catch(e){}}
+const dlong=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});const dday=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+function hlWeak(L){const W=L.filter(x=>x.c&&x.c.length>20);if(W.length<5)return {n:W.length,txt:'Not enough tests with every cell read to name a weak cell yet: '+W.length+' of 5 needed.'};
+  const cnt={};for(const x of W){const m=Math.min(...x.c);x.c.forEach((v,i)=>{if(v===m)cnt[i]=(cnt[i]||0)+1})}
+  const K=Object.entries(cnt).filter(([i,c])=>c>=3&&c/W.length>=0.3).sort((a,b)=>b[1]-a[1]);
+  return {n:W.length,K,txt:K.length?K.map(([i,c])=>'Cell '+(+i+1)+' was the lowest in '+c+' of '+W.length+' tests').join('. ')+'. Cell numbers are the order the battery computer gives them, not confirmed against the pack itself.':'No cell keeps showing as the lowest ('+W.length+' tests with every cell read).'}}
+function hlShow(){const L=getJ(HLKEY,[]);if(!$('hlList'))return;
+  if(!L.length){$('hlList').innerHTML='<li><span>No tests kept yet. The daily test (Test my vehicle) adds one each day.</span><b></b></li>';$('hlWeak').textContent='';return}
+  const a=L[0],z=L[L.length-1],mo={};for(const x of L)mo[new Date(x.t).toISOString().slice(0,7)]=x;
+  const rows=[['Latest, '+dday(z.t),z.soh.toFixed(1)+'%'+(z.sp!=null?', spread '+z.sp+' mV':'')],['First kept, '+dday(a.t),a.soh.toFixed(1)+'%'+(a.sp!=null?', spread '+a.sp+' mV':'')],['Change',(z.soh-a.soh>=0?'+':'')+(z.soh-a.soh).toFixed(1)+' points over '+Math.max(0,Math.round((z.t-a.t)/864e5))+' days, '+L.length+' tests']];
+  const ms=Object.keys(mo).sort().reverse().slice(0,12).map(m=>{const x=mo[m],[y,n]=m.split('-');return [new Date(+y,+n-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'}),x.soh.toFixed(1)+'%'+(x.sp!=null?', spread '+x.sp+' mV':'')]});
+  $('hlList').innerHTML=rows.concat(ms.length>1?ms:[]).map(([p,q])=>'<li><span>'+esc(p)+'</span><b>'+esc(q)+'</b></li>').join('');$('hlWeak').textContent=hlWeak(L).txt}
+function hlText(){const L=getJ(HLKEY,[]),z=L[L.length-1];if(!z)return null;const w=hlWeak(L),c=z.c||[];
+  const x=['ChargeTide battery health report','Vehicle: '+VP.name+(VIN?', VIN '+vinShort(VIN):''),'Report made: '+dlong(Date.now()),'From the test of: '+dlong(z.t),''];
+  if(z.o)x.push('Odometer: '+z.o.toLocaleString('en-GB')+' miles (read from the van)');
+  x.push('Battery health: '+z.soh.toFixed(1)+'% (the van\'s own figure, read from its battery computer)');
+  if(z.tmax!=null&&z.tmin!=null)x.push('Cell temperatures: '+z.tmin+' to '+z.tmax+' °C');
+  if(c.length)x.push('Cells: '+c.length+' read, highest '+(z.vmax/1000).toFixed(3)+' V (cell '+(c.indexOf(z.vmax)+1)+'), lowest '+(z.vmin/1000).toFixed(3)+' V (cell '+(c.indexOf(z.vmin)+1)+'), spread '+z.sp+' mV');
+  else if(z.sp!=null)x.push('Cell spread: '+z.sp+' mV (highest '+(z.vmax/1000).toFixed(3)+' V, lowest '+(z.vmin/1000).toFixed(3)+' V)');
+  if(L.length>1){const a=L[0];x.push('','Health over time: '+a.soh.toFixed(1)+'% on '+dday(a.t)+', '+z.soh.toFixed(1)+'% on '+dday(z.t)+', from '+L.length+' tests')}
+  x.push('Weakest cells: '+w.txt);
+  if(c.length){x.push('','Every cell voltage (V), in the order the battery computer gives them:');for(let i=0;i<c.length;i+=12)x.push(c.slice(i,i+12).map((v,j)=>(i+j+1)+': '+(v/1000).toFixed(3)).join('  '))}
+  x.push('','How this was measured: ChargeTide read these figures from the van through an OBD dongle during its daily test, with the van parked and switched on. They are the van\'s own readings, not a test by Vauxhall or a garage. Cell numbers are not confirmed against the pack\'s own layout.');return x.join('\n')}
+$('hlRep').addEventListener('click',async()=>{const x=hlText();if(!x){$('hlSub').textContent='No test kept yet. Run Test my vehicle in Settings with the van switched on.';return}
+  try{if(navigator.share){await navigator.share({title:'ChargeTide battery health report',text:x});$('hlSub').textContent='';log('Battery health report shared');return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(x);$('hlSub').textContent='Copied, so you can paste it where you want it.'}catch(e){$('hlSub').textContent='Could not share it on this phone.'}});
+/* battery lost while parked: the battery % at the last reading before parking against the first after, when the odometer did not move and nothing was charged between */
+const PLKEY=VK('chargetide-parkloss');
+function plCheck(L,o,t,soc){if(!L||L.v==null||soc==null||t-L.t<7200000||Math.abs(o-L.o)>0.7||soc-L.v>=1)return;
+  if(CHARGES.some(c=>c.end>L.t&&c.start<t)||(S.pending&&S.pending.t>=L.t&&S.pending.t<=t))return;
+  const d=+Math.max(0,L.v-soc).toFixed(1),P=getJ(PLKEY,[]);if(P.some(x=>x.a===L.t))return;P.push({a:L.t,b:t,v0:L.v,v1:+(+soc).toFixed(1),d});while(P.length>200)P.shift();setJ(PLKEY,P);
+  log('Parked from '+dt(L.t)+' to '+dt(t)+': battery '+L.v.toFixed(1)+'% to '+(+soc).toFixed(1)+'%, '+d.toFixed(1)+'% lost (about '+(d/100*kwh()).toFixed(2)+' kWh, worked out)');try{plShow()}catch(e){}}
+function plShow(){if(!$('plList'))return;const P=getJ(PLKEY,[]);if(!P.length){$('plList').innerHTML='<li><span>Nothing kept yet. Each time the van has been parked for 2 hours or more without charging, the loss is added here.</span><b></b></li>';$('plSum').textContent='';return}
+  const since=Date.now()-30*864e5,R=P.filter(x=>x.b>since),days=R.reduce((s,x)=>s+(x.b-x.a)/864e5,0),lost=R.reduce((s,x)=>s+x.d,0);
+  $('plSum').textContent=days>=0.5?'Last 30 days: '+lost.toFixed(1)+'% lost over '+days.toFixed(1)+' days parked, about '+(lost/days).toFixed(2)+'% a day ('+(lost/days/100*kwh()).toFixed(2)+' kWh a day). Worked out from the battery %, which the van gives to 0.1%.':'';
+  $('plList').innerHTML=P.slice(-10).reverse().map(x=>'<li><span>'+dt(x.a)+' to '+dt(x.b)+'<br><small>'+((x.b-x.a)/36e5).toFixed(1)+' hours, '+x.v0.toFixed(1)+'% to '+x.v1.toFixed(1)+'%</small></span><b>'+x.d.toFixed(1)+'%</b></li>').join('')}
+setTimeout(()=>{try{hlShow();plShow()}catch(e){}},1200);
 /* extra Stellantis codes found in OBDb and EV scanner notes for the e-208 family; trying them on this vehicle */
 const hex=b=>b?b.map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' '):'';
 const km2mi=v=>Math.round(v*0.621371).toLocaleString('en-GB')+' miles';
@@ -1513,14 +1576,14 @@ async function checkFaults(got){
 
 /* ---------- trip ---------- */
 const TRKEY=VK('chargetide-trip');
-const newTrip=()=>({start:Date.now(),k:Date.now()+Math.random(),mi:0,used:0,regen:0,park:0,chg:0,fuel:0,grm:false,move:0,coast:0,stop:0,top:0,up:0,down:0,lastT:0,s0:null,s1:null,sT:0,miN:0,o0:null,o1:null,m0:0,om:0,uU:0,uR:0,uT:0});
+const newTrip=()=>({start:Date.now(),k:Date.now()+Math.random(),mi:0,used:0,regen:0,park:0,chg:0,fuel:0,grm:false,move:0,coast:0,stop:0,top:0,up:0,down:0,lastT:0,s0:null,s1:null,sT:0,miN:0,o0:null,o1:null,m0:0,om:0,uU:0,uR:0,uT:0,tS:0,tN:0});
 let TR=newTrip();try{const t=JSON.parse(localStorage.getItem(TRKEY)||'null');if(t)TR=Object.assign(newTrip(),{k:t.start},t)}catch(e){}
 const saveTrip=()=>{try{localStorage.setItem(TRKEY,JSON.stringify(TR))}catch(e){}};
 let altRef=null;
 const tripSoc=(v,t)=>{if(v==null)return;if(TR.s0==null)TR.s0=v;TR.s1=v;TR.sT=t};
 // the log line for a finished trip. Anything lost is called unknown, never guessed
 function tripLine(){const p=v=>v.toFixed(1)+'%',w=EV?'battery':'fuel',net=EV?TR.used-TR.regen:TR.fuel,lost=TR.sT&&TR.lastT-TR.sT>120000;
-  const a=TR.s0==null?w+' % unknown':w+' '+p(TR.s0)+' to '+(lost?'unknown (last read '+p(TR.s1)+' at '+hhmm(TR.sT)+')':p(TR.s1));
+  const a=TR.s0==null?w+' % unknown':w+' '+p(TR.s0)+' to '+(lost?p(TR.s1)+' (last read at '+hhmm(TR.sT)+')':p(TR.s1));
   const some=net>0.05,gap=EV?TR.miN||0:0,part=gap>0.2&&gap>TR.mi*0.02;
   const b=!some?(EV?'kWh':'litres')+' unknown':net.toFixed(1)+(EV?' kWh':' litres')+' used, worked out'+(part?', but '+TR.miN.toFixed(1)+' miles had no power reading':'');
   const e=some&&!part&&!lost&&TR.mi>=1?(EV?((TR.mi-gap)/net).toFixed(2)+' miles per kWh'+(gap>=0.05?' (leaving out '+gap.toFixed(1)+' miles with no power reading)':''):fuTxt(TR.mi/net)):(EV?'miles per kWh':FU().n)+' unknown';
@@ -1559,7 +1622,12 @@ function addNote(m){S.parkNote=(Array.isArray(S.parkNote)?S.parkNote:[]).concat(
 function parkNote(){T.droveAt=0;safeOff('v12');for(const f of Object.values(faults))if(f.wait)f.wait=false;saveFaults();
   if((T.abrpBad||0)>=4)addNote('ABRP missed '+T.abrpBad+' updates on this drive.');T.abrpBad=0;
   const L=Array.isArray(S.parkNote)?S.parkNote:[];S.parkNote=null;if(!L.length)return;save();
-  for(const m of L){if(window.CT_alert)CT_alert('ChargeTide',m);log('Note shown after parking: '+m)}if(!window.CT_alert)$('btStatus').textContent=L.join(' ')}
+  const U=getJ(UNKEY,[]);for(const m of L){U.push({t:Date.now(),m});if(window.CT_alert)CT_alert('ChargeTide',m);log('Note shown after parking: '+m)}setJ(UNKEY,U.slice(-10));noteShow()}
+// notes kept until OK is tapped, so tapping the phone alert opens ChargeTide on the whole note
+const UNKEY='chargetide-unread';
+function noteShow(){const L=getJ(UNKEY,[]);if(!L.length||driving()||document.visibilityState!=='visible')return;$('noteList').innerHTML=L.map(x=>'<li><span>'+esc(x.m)+'<br><small>'+dt(x.t)+'</small></span><b></b></li>').join('');$('noteCard').classList.remove('hide')}
+$('noteOk').addEventListener('click',()=>{setJ(UNKEY,[]);$('noteCard').classList.add('hide')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(noteShow,600)});setTimeout(noteShow,1500);
 // driving: the van has moved in the last 10 minutes and has not been switched off since
 const driving=()=>!!T.droveAt&&Date.now()-T.droveAt<600000;
 /* ---------- safety warnings: shown at once, even while driving, on every page, in the status bar and as a phone alert ---------- */
@@ -1667,6 +1735,7 @@ const SLEEPMS=900000;
 function noneSeen(){if(T.probeOff||userStop||!window.CT_NATIVE)return;const n=Date.now();connTry++;connecting=false;clearTimeout(retryT);retryT=null;retryAt=0;goneAt=0;T.tries=0;
   if(!parked){parked=true;parkedAt=n;if(CHS)endCharge();endTrip('van Bluetooth and dongle not seen for 15 minutes');parkNote()}
   shutDown('Asleep: neither the van\'s Bluetooth nor the dongle seen for 15 minutes. It wakes when the phone joins the van\'s Bluetooth, or when you open ChargeTide')}
+window.CT_parked=async()=>{try{await collect()}catch(e){}if(TR.mi>=0.05&&TR.lastT&&Date.now()-TR.lastT>20000){if(CHS)endCharge();endTrip('vehicle off, read in the background');parkNote();try{shSync()}catch(e){}}};
 window.CT_asleep=unseen=>{if(unseen){if(!connected)noneSeen()}else if(parked)shutDown()};
 // while parked: a 12 V reading at the dongle only (no request to the vehicle itself), every 2 minutes
 function parkedProbe(n,why){
@@ -2005,6 +2074,10 @@ function showEff(){
   $('effMonths').innerHTML=ms.length?ms.map(m=>{const [y,n]=m.split('-');const name=new Date(+y,+n-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});return '<li><span>'+name+'</span><b>'+mpkTxt(mon[m][0],mon[m][1])+' ('+mon[m][0].toFixed(0)+' mi)</b></li>'}).join(''):'<li><span>No months yet</span><b></b></li>';
   const dt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   try{grmSum()}catch(e){}
+  {const B=[[-99,0,'Below 0 °C'],[0,5,'0 to 4 °C'],[5,10,'5 to 9 °C'],[10,15,'10 to 14 °C'],[15,20,'15 to 19 °C'],[20,25,'20 to 24 °C'],[25,99,'25 °C and over']],g=B.map(()=>[0,0,0]);
+   for(const t of TRIPS){if(t.tc==null||t.ns||t.mi<1||!(tripE(t)>0.05))continue;const i=B.findIndex(b=>t.tc>=b[0]&&t.tc<b[1]);if(i<0)continue;g[i][0]+=t.mi;g[i][1]+=tripE(t);g[i][2]++}
+   const R=B.map((b,i)=>g[i][2]?'<li><span>'+b[2]+'<br><small>'+g[i][2]+' trip'+(g[i][2]>1?'s':'')+', '+g[i][0].toFixed(0)+' miles</small></span><b>'+mpkTxt(g[i][0],g[i][1])+'</b></li>':'').join('');
+   $('effTemp').innerHTML=R||'<li><span>No trips with the outside temperature yet</span><b></b></li>'}
   $('tripList').innerHTML=TRIPS.length?TRIPS.slice(-15).reverse().map(t=>'<li><span>'+tripWhen(t)+'<br><small>'+t.mi.toFixed(1)+' miles, '+tripMin(t)+(t.ns?'<br>Drives ChargeTide did not see: miles from the van\'s odometer, an estimate'+(t.kx?', kWh not known as it was also charged':t.ue?', kWh worked out from the battery %':', kWh not known'):(t.om?'<br>'+t.om.toFixed(1)+' miles from the van\'s odometer, as GPS was missing':'')+(t.ue?'<br>kWh worked out from the battery %':''))+'</small></span><b>'+mpkTxt(t.mi,tripE(t))+'<br><button type="button" class="small ghost" data-ti="'+TRIPS.indexOf(t)+'">'+(t.grm?'GRm':'Personal')+'</button> <button type="button" class="small ghost" data-tb="'+TRIPS.indexOf(t)+'">'+esc(t.by||'Who drove?')+'</button></b></li>').join(''):'<li><span>No finished trips yet</span><b></b></li>';
 }
 /* ---------- drivers, cars without a dongle, reports, and sharing between two phones ---------- */
@@ -2020,6 +2093,12 @@ const tripsOf=v=>v===VEH?TRIPS:getJ(VKof(v,'chargetide-trips'),[]),putTrips=(v,L
 const chOf=v=>v===VEH?CHARGES:getJ(VKof(v,'chargetide-charges'),[]),putCh=(v,L)=>{L.sort((a,b)=>a.end-b.end);if(v===VEH){if(L!==CHARGES)CHARGES.splice(0,CHARGES.length,...L);saveCh()}else setJ(VKof(v,'chargetide-charges'),L)};
 const fuOf=v=>getJ(VKof(v,'chargetide-fuel'),[]),putFu=(v,L)=>setJ(VKof(v,'chargetide-fuel'),L.sort((a,b)=>a.t-b.t));
 const setOf=v=>({...(PROF[v].set||{}),...getJ(VKof(v,'granny-two-v2'),{})});
+if(!localStorage.getItem('chargetide-fix1160')&&VEH==='vivaro'){const L=tripsOf('vivaro'),a=Date.UTC(2026,11,30,11,27,52),b=Date.UTC(2026,11,30,21,44,36);
+  const mine=L.some(x=>x.ph===phoneId&&!x.ns&&Math.abs(x.end-a)<900000)&&L.some(x=>x.ph===phoneId&&!x.ns&&x.end>b&&x.end<b+7200000);let said='';
+  if(mine&&!GONE.has('nfix1160')&&!L.some(x=>x.id==='nfix1160')){const o0=+(50561*0.621371).toFixed(2),o1=+(50643*0.621371).toFixed(2),m=+(o1-o0).toFixed(2),k=+((90.1-55.0)/100*kwh()).toFixed(3),by=NAMES.other||'';
+    L.push({id:'nfix1160',start:b,end:b,sx:1,ns:1,fr:a,o0,o1,ot:m,mi:m,om:m,used:k,ue:1,regen:0,fuel:0,grm:false,by,bi:biOf(by),bm:false,u:Date.now(),ph:phoneId});nsFix('vivaro',L);putTrips('vivaro',L);
+    said=L.some(x=>x.id==='nfix1160')?'Drive of 30 Dec added, not seen by this phone: about '+m.toFixed(1)+' miles by the van\'s odometer (50,561 to 50,643 km), between '+dt(a)+' and '+dt(b)+', about '+k.toFixed(1)+' kWh from the battery % (90.1% to 55.0%, an estimate, and more if it was also charged in between). Marked as '+(by||'nobody yet')+'.':'Drive of 30 Dec not added: trips from the other phone already cover it.'}
+  try{localStorage.setItem('chargetide-fix1160','1')}catch(e){}if(said)setTimeout(()=>{log(said);try{showEff()}catch(e){}shSoon()},3500)}
 if(!localStorage.getItem('chargetide-fix1150')){let n=0;for(const v of Object.keys(PROF)){const L=tripsOf(v);for(const x of L)if(!x.bi&&biOf(x.by)){x.bi=biOf(x.by);n++}if(n)putTrips(v,L)}try{localStorage.setItem('chargetide-fix1150','1')}catch(e){}if(n)setTimeout(()=>log('Driver tags added to '+n+' saved trip'+(n>1?'s':'')+', from the names on this phone'),3000)}
 const tag=(L,p)=>{for(const x of L)if(!x.id){x.id=p+(x.start||x.t).toString(36)+phoneId;x.u=x.u||1;x.ph=x.ph||phoneId}return L};
 // trips the phone recorded by itself in a car with no dongle
@@ -2029,11 +2108,16 @@ let drBusy=false,drAt=0;async function getDrives(){if(drBusy||!window.CT_car||!C
     if(ids.length||(o.notes||[]).length){await CT_car.drivesSaved(ids);shSoon();if(S.tab==='report')showRep()}}catch(e){log('Trips without a dongle: '+(e&&e.message||e))}finally{drBusy=false}}
 // ---- the file two phones share. Each keeps its own full copy, so nothing is lost if both write at once
 const SHV=()=>Object.keys(PROF).filter(v=>!THEIRS(v));
+// details this version does not know (a newer version's) are kept and written back unchanged, so an older phone never strips them
+const SHTOP=['app','v','about','saved','trips','charges','fuel','gone'],SHNO=['lat','lon','pos','path','place'];let SHX=getJ('chargetide-shx',{top:{},trips:{},charges:{},fuel:{}});
+const shTrip=t=>{const o={};for(const k in t){if(SHNO.includes(k))continue;o[k]=t[k]}o.mi=+(t.mi||0).toFixed(2);o.used=+(t.used||0).toFixed(3);o.regen=+(t.regen||0).toFixed(3);o.fuel=+(t.fuel||0).toFixed(3);return o};
 function shPack(){const o={app:'ChargeTide trips',v:1,about:'Trip times, miles, energy, fuel, charges, costs and who drove. No places, no keys, no VIN, no log.',saved:Date.now(),trips:{},charges:{},fuel:{},gone:[...GONE]};
-  for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);if(T1.length)o.trips[v]=T1.map(({id,start,end,mi,used,regen,fuel,grm,by,bi,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx})=>({id,start,end,mi:+(mi||0).toFixed(2),used:+(used||0).toFixed(3),regen:+(regen||0).toFixed(3),fuel:+(fuel||0).toFixed(3),grm,by,bi,bm,u,ph,src,top,nogps,gap,sx,om,ue,ns,fr,o0,o1,ot,kx}));
-    if(C.length)o.charges[v]=C.map(({lat,lon,...c})=>c);if(F.length)o.fuel[v]=F}return o}
-function shMerge(o){let n=0;const num=x=>typeof x==='number'&&isFinite(x);for(const g of o.gone||[])if(typeof g==='string'&&!GONE.has(g)){GONE.add(g);n++}
-  const join=(L,A,ok)=>{const M=new Map(L.map(x=>[x.id,x]));for(const x of Array.isArray(A)?A:[]){if(!x||typeof x.id!=='string'||GONE.has(x.id)||!ok(x))continue;const h=M.get(x.id);if(!h){L.push(x);M.set(x.id,x);n++}else if((x.u||0)>(h.u||0)){Object.assign(h,x);n++}}for(let i=L.length;i--;)if(GONE.has(L[i].id))L.splice(i,1)};
+  for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);if(T1.length)o.trips[v]=T1.map(shTrip);
+    if(C.length)o.charges[v]=C.map(({lat,lon,...c})=>c);if(F.length)o.fuel[v]=F}
+  for(const k in SHX.top||{})if(!SHTOP.includes(k))o[k]=SHX.top[k];for(const p of ['trips','charges','fuel'])for(const v in SHX[p]||{})if(!(v in o[p]))o[p][v]=SHX[p][v];return o}
+function shMerge(o){let n=0;const num=x=>typeof x==='number'&&isFinite(x);
+  {const X={top:{},trips:{},charges:{},fuel:{}},mine=SHV();for(const k in o||{})if(!SHTOP.includes(k))X.top[k]=o[k];for(const p of ['trips','charges','fuel'])for(const v in (o&&o[p])||{})if(!mine.includes(v))X[p][v]=o[p][v];SHX=X;setJ('chargetide-shx',X)}for(const g of o.gone||[])if(typeof g==='string'&&!GONE.has(g)){GONE.add(g);n++}
+  const join=(L,A,ok)=>{const M=new Map(L.map(x=>[x.id,x]));for(const x of Array.isArray(A)?A:[]){if(!x||typeof x.id!=='string'||GONE.has(x.id)||!ok(x))continue;const h=M.get(x.id);if(!h){L.push(x);M.set(x.id,x);n++}else if((x.u||0)>(h.u||0)){Object.assign(h,x);n++}else{for(const k in x)if(!(k in h))h[k]=x[k]}}for(let i=L.length;i--;)if(GONE.has(L[i].id))L.splice(i,1)};
   for(const v of SHV()){const T1=tag(tripsOf(v),'t'),C=tag(chOf(v),'c'),F=fuOf(v);
     join(T1,(o.trips||{})[v],x=>num(x.start)&&num(x.end)&&num(x.mi)&&num(x.used)&&num(x.regen)&&num(x.fuel));join(C,(o.charges||{})[v],x=>num(x.start)&&num(x.end)&&num(x.kwh)&&CHN[x.chg]);join(F,(o.fuel||{})[v],x=>num(x.t)&&num(x.l)&&num(x.c));
     // both phones in the same vehicle: the trip is counted once. The one with battery or fuel readings is kept, then the longer
@@ -2115,7 +2199,7 @@ $('fuList').addEventListener('click',e=>{const b=e.target.closest('button[data-f
    between two readings this phone took. Logged as an estimate and marked as the other driver; a trip from the other phone takes its place */
 const LOKEY=VK('chargetide-lastodo');
 function odoSeen(o,t,soc){if(VEH!=='vivaro'||o==null||!(o>0)||!t)return;const L=getJ(LOKEY,null);if(L&&t<=L.t)return;
-  setJ(LOKEY,{o:+o.toFixed(2),t,v:soc!=null?+(+soc).toFixed(1):null});
+  setJ(LOKEY,{o:+o.toFixed(2),t,v:soc!=null?+(+soc).toFixed(1):null});try{plCheck(L,o,t,soc)}catch(e){}
   // only between drives: at least 3 minutes without a reading, before this trip began, and more than the odometer's own whole-km steps
   if(!L||o-L.o<=1.3||t-L.t<180000||(TR.start&&TR.start<=L.t))return;notSeen(L,o,t,soc)}
 function notSeen(L,o,t,soc){const rose=L.v!=null&&soc!=null&&soc-L.v>=2,k=L.v!=null&&soc!=null&&L.v-soc>=1?(L.v-soc)/100*kwh():0,by=NAMES.other||'';
@@ -2181,7 +2265,7 @@ function pairApply(o){if(o.v!==1){pairSay('That code is from a different ChargeT
   if(!NAMES.me)askWho(go);else go()}
 function endTrip(why){
   odoFill(true);TR.park+=TR.uU||0;TR.chg+=TR.uR||0;TR.uU=TR.uR=0;
-  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,...(TR.om>0.05?{om:+TR.om.toFixed(2)}:{}),...(TR.o0!=null&&TR.o1>TR.o0?{o0:+TR.o0.toFixed(2),o1:+TR.o1.toFixed(2)}:{}),grm:!!TR.grm,id:'t'+TR.start.toString(36)+phoneId,by:TR.by||driverFor(VEH),bi:biOf(TR.by||driverFor(VEH)),bm:!!TR.by,u:Date.now(),ph:phoneId});
+  if(TR.mi>=0.2)TRIPS.push({start:TR.start,end:TR.lastT||Date.now(),mi:TR.mi,used:TR.used,regen:TR.regen,fuel:TR.fuel,...(TR.om>0.05?{om:+TR.om.toFixed(2)}:{}),...(TR.o0!=null&&TR.o1>TR.o0?{o0:+TR.o0.toFixed(2),o1:+TR.o1.toFixed(2)}:{}),...(TR.tN?{tc:+(TR.tS/TR.tN).toFixed(1)}:{}),grm:!!TR.grm,id:'t'+TR.start.toString(36)+phoneId,by:TR.by||driverFor(VEH),bi:biOf(TR.by||driverFor(VEH)),bm:!!TR.by,u:Date.now(),ph:phoneId});
   if(TRIPS.length>3000)TRIPS.splice(0,TRIPS.length-3000);
   if(TR.mi>=0.05||why==='started a new one')log('Trip ended ('+why+'): '+tripLine());TR=newTrip();altRef=null;saveTrip();saveEff();showTrip();showEff();shSoon();
 }
@@ -2503,7 +2587,7 @@ const tcol=t=>t==null?'':t<5?'c-ice':t>45?'c-hot':t>=35?'c-amb':'';
 /* outside temperature and odometer: Vivaro-e codes confirmed on Matthew's van (6A2 D414, battery D49C) */
 async function outOdo(){
   let b=null;try{b=await req(ROUTES.v6a2,'D414')}catch(e){}const o=b&&b.length>=2?dec(b,{len:16,sign:true}):null;
-  if(o!=null&&o>-40&&o<60){live.out=o;$('bOut').textContent=o+' °C';tone($('bOut'),tcol(o));rec('out',o)}
+  if(o!=null&&o>-40&&o<60){live.out=o;if(TR.lastT&&Date.now()-TR.lastT<60000){TR.tS=(TR.tS||0)+o;TR.tN=(TR.tN||0)+1}$('bOut').textContent=o+' °C';tone($('bOut'),tcol(o));rec('out',o)}
   let d=null;try{d=await bms('D49C')}catch(e){}const km=d&&d.length>=4?dec(d,{len:32,div:1024}):null;
   if(km!=null&&km>0&&km<2e6){live.odo=km*0.621371;odoTrip(live.odo);odoSeen(live.odo,Date.now(),live.soc);$('bOdo').textContent=Math.round(live.odo).toLocaleString('en-GB')+' mi';odoDay(live.odo)}
 }
